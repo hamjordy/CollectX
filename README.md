@@ -51,7 +51,7 @@ flutter run
 ```
 
 ## Current status
-The Flutter foundation, local offline collection, scanner screen and Valo.Vision Supabase Edge Function are present. The Valo scanner has not yet been verified end-to-end on a physical Android device. PokéWallet is documented as the catalogue and market-data provider, but its live backend proxy, card search, price display, user authentication and cloud sync are not yet implemented. Do not treat any provider flow as production-ready until end-to-end tests with valid credentials pass.
+The Flutter foundation, local offline collection, scanner screen and Valo.Vision Supabase Edge Function are present. The Valo scanner has not yet been verified end-to-end on a physical Android device. A JWT-protected PokéWallet Supabase Edge Function is deployed for catalogue search, sets and card details across 12 games. Live upstream calls still require the POKEWALLET_API_KEY secret in this CollectX project and a signed-in user; Flutter search UI, market-value presentation, full Auth and cloud sync are not yet connected. Do not treat either provider flow as production-ready until end-to-end tests with valid credentials pass.
 
 ## Quality gates
 Changes should pass static analysis and automated tests. Release readiness additionally requires Android device testing, persistence/sync checks, security review and regression testing.
