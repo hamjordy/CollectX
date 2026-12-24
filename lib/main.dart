@@ -606,7 +606,7 @@ class _CollectionTabState extends State<_CollectionTab> {
         const SizedBox(height: 10),
         const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        Text(widget.cards.length.toString() + ' unique entries • ' + widget.cards.fold<int>(0, (sum, card) => sum + card.quantity).toString() + ' cards total', style: const TextStyle(color: CollectXColors.muted)),
+        Text('${widget.cards.length} unique entries • ${widget.cards.fold<int>(0, (sum, card) => sum + card.quantity)} cards total', style: const TextStyle(color: CollectXColors.muted)),
         const SizedBox(height: 18),
         TextField(
           controller: _searchController,
@@ -668,7 +668,7 @@ class _CollectionTabState extends State<_CollectionTab> {
               child: ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0x332D9FFF), child: Icon(Icons.style_outlined, color: CollectXColors.cyan)),
                 title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(card.game + ' • Qty ' + card.quantity.toString() + (card.setName.isEmpty ? '' : ' • ' + card.setName)),
+                subtitle: Text('${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}'),
                 trailing: IconButton(
                   tooltip: 'Remove card',
                   onPressed: () => widget.onRemove(entry.key),
