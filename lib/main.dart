@@ -326,12 +326,11 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     if (widget.authEnabled) await _syncCloud(showFeedback: false);
   }
 
-  Future<void> _syncCloud({bool showFeedback = true, bool pruneRemote = false}) async {
+  Future<void> _syncCloud({bool showFeedback = true}) async {
     if (!widget.authEnabled || Supabase.instance.client.auth.currentUser == null) return;
     try {
       final synced = await CollectionCloudSync(Supabase.instance.client).sync(
         _cards.map((card) => card.toJson()).toList(),
-        pruneRemote: pruneRemote,
       );
       if (!mounted) return;
       setState(() {
@@ -452,7 +451,6 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     final removed = _cards[index];
     setState(() => _cards = [..._cards]..removeAt(index));
     await _saveCards();
-    await _syncCloud(showFeedback: false, pruneRemote: true);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${removed.name} removed')),
