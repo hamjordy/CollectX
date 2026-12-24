@@ -12,6 +12,8 @@ CollectX is a premium, Android-first digital collection platform for trading car
 - Offline access to saved collection data
 - Dutch and English foundations
 
+The full competitive feature scope and staged delivery plan is maintained in [the CollectX competitive feature roadmap](docs/COMPETITIVE_FEATURE_ROADMAP.md). It maps publicly described Rare Candy and Unbinder capabilities into an original CollectX implementation; it is not a commitment that every feature is already built.
+
 ## Provider architecture
 CollectX uses two complementary providers:
 
