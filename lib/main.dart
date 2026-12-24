@@ -314,13 +314,49 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     );
   }
 
+  void _insertCard(CollectXCard card) {
+    final existingIndex = _cards.indexWhere((existing) {
+      if (existing.cardId.isNotEmpty && card.cardId.isNotEmpty) {
+        return existing.cardId == card.cardId &&
+            existing.language == card.language &&
+            existing.variant == card.variant;
+      }
+      return existing.game == card.game &&
+          existing.name.toLowerCase() == card.name.toLowerCase() &&
+          existing.setName.toLowerCase() == card.setName.toLowerCase() &&
+          existing.number == card.number &&
+          existing.language == card.language &&
+          existing.variant == card.variant;
+    });
+
+    setState(() {
+      if (existingIndex < 0) {
+        _cards = [..._cards, card];
+      } else {
+        final existing = _cards[existingIndex];
+        final updated = CollectXCard(
+          name: existing.name,
+          game: existing.game,
+          setName: existing.setName,
+          number: existing.number,
+          quantity: existing.quantity + card.quantity,
+          cardId: existing.cardId.isNotEmpty ? existing.cardId : card.cardId,
+          language: existing.language.isNotEmpty ? existing.language : card.language,
+          rarity: existing.rarity.isNotEmpty ? existing.rarity : card.rarity,
+          variant: existing.variant.isNotEmpty ? existing.variant : card.variant,
+        );
+        _cards = [..._cards]..[existingIndex] = updated;
+      }
+    });
+  }
+
   Future<void> _addCard() async {
     final card = await showDialog<CollectXCard>(
       context: context,
       builder: (_) => const _AddCardDialog(),
     );
     if (card == null) return;
-    setState(() => _cards = [..._cards, card]);
+    _insertCard(card);
     await _saveCards();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -355,7 +391,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       rarity: (card['rarity'] ?? '').toString(),
       variant: variants is List ? variants.map((item) => item.toString()).join(', ') : '',
     );
-    setState(() => _cards = [..._cards, recognized]);
+    _insertCard(recognized);
     await _saveCards();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
