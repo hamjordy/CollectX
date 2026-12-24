@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/collectx_auth_gate.dart';
 import 'catalog/pokewallet_catalog_page.dart';
+import 'collection/collection_cloud_sync.dart';
 import 'theme/collectx_colors.dart';
 import 'scanner/valo_scanner_page.dart';
 
@@ -322,6 +323,32 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       _cards = [];
     }
     if (mounted) setState(() => _isLoading = false);
+    if (widget.authEnabled) await _syncCloud(showFeedback: false);
+  }
+
+  Future<void> _syncCloud({bool showFeedback = true}) async {
+    if (!widget.authEnabled || Supabase.instance.client.auth.currentUser == null) return;
+    try {
+      final synced = await CollectionCloudSync(Supabase.instance.client).sync(
+        _cards.map((card) => card.toJson()).toList(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _cards = synced.map(CollectXCard.fromJson).toList();
+      });
+      await _saveCards();
+      if (showFeedback && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Collection synced securely to your account.')),
+        );
+      }
+    } catch (error) {
+      if (showFeedback && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cloud sync unavailable. Your local collection is safe. Details: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _saveCards() async {
@@ -376,6 +403,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     if (card == null) return;
     _insertCard(card);
     await _saveCards();
+    await _syncCloud(showFeedback: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${card.name} added to your collection')),
@@ -411,6 +439,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     );
     _insertCard(recognized);
     await _saveCards();
+    await _syncCloud(showFeedback: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${recognized.name} added to your collection')),
@@ -422,6 +451,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     final removed = _cards[index];
     setState(() => _cards = [..._cards]..removeAt(index));
     await _saveCards();
+    await _syncCloud(showFeedback: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${removed.name} removed')),
