@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/collectx_auth_gate.dart';
 import 'catalog/pokewallet_catalog_page.dart';
+import 'binders/collectx_binder_page.dart';
 import 'collection/collection_cloud_sync.dart';
 import 'theme/collectx_colors.dart';
 import 'scanner/valo_scanner_page.dart';
@@ -465,6 +466,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
       const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
+      CollectXBinderPage(cards: _cards.map((card) => card.toJson().cast<String, dynamic>()).toList()),
       _InfoTab(
         icon: Icons.person_outline,
         title: 'Your profile',
