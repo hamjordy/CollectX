@@ -12,6 +12,27 @@ Future<void> launchCollectX(WidgetTester tester) async {
 }
 
 void main() {
+  test('CollectXCard keeps scanner printing metadata through local storage', () {
+    const card = CollectXCard(
+      name: 'Pikachu',
+      game: 'Pokémon',
+      setName: '151',
+      number: '025',
+      quantity: 1,
+      cardId: '57069',
+      language: 'en',
+      rarity: 'Illustration Rare',
+      variant: 'default',
+    );
+
+    final restored = CollectXCard.fromJson(card.toJson());
+    expect(restored.cardId, '57069');
+    expect(restored.language, 'en');
+    expect(restored.rarity, 'Illustration Rare');
+    expect(restored.variant, 'default');
+    expect(restored.setName, '151');
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
