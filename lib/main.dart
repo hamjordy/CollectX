@@ -252,6 +252,10 @@ class CollectXCard {
     this.language = '',
     this.rarity = '',
     this.variant = '',
+    this.condition = 'Near Mint',
+    this.purchasePrice = 0,
+    this.notes = '',
+    this.storageLocation = '',
   });
 
   final String name;
@@ -263,6 +267,10 @@ class CollectXCard {
   final String language;
   final String rarity;
   final String variant;
+  final String condition;
+  final double purchasePrice;
+  final String notes;
+  final String storageLocation;
 
   Map<String, Object> toJson() => {
         'name': name,
@@ -274,6 +282,10 @@ class CollectXCard {
         'language': language,
         'rarity': rarity,
         'variant': variant,
+        'condition': condition,
+        'purchasePrice': purchasePrice,
+        'notes': notes,
+        'storageLocation': storageLocation,
       };
 
   factory CollectXCard.fromJson(Map<String, dynamic> json) => CollectXCard(
@@ -286,6 +298,10 @@ class CollectXCard {
         language: (json['language'] as String?) ?? '',
         rarity: (json['rarity'] as String?) ?? '',
         variant: (json['variant'] as String?) ?? '',
+        condition: (json['condition'] as String?) ?? 'Near Mint',
+        purchasePrice: (json['purchasePrice'] as num?)?.toDouble() ?? 0,
+        notes: (json['notes'] as String?) ?? '',
+        storageLocation: (json['storageLocation'] as String?) ?? '',
       );
 }
 
@@ -390,6 +406,10 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
           language: existing.language.isNotEmpty ? existing.language : card.language,
           rarity: existing.rarity.isNotEmpty ? existing.rarity : card.rarity,
           variant: existing.variant.isNotEmpty ? existing.variant : card.variant,
+          condition: existing.condition,
+          purchasePrice: existing.purchasePrice,
+          notes: existing.notes,
+          storageLocation: existing.storageLocation,
         );
         _cards = [..._cards]..[existingIndex] = updated;
       }
@@ -712,6 +732,10 @@ class _AddCardDialogState extends State<_AddCardDialog> {
   final _set = TextEditingController();
   final _number = TextEditingController();
   final _quantity = TextEditingController(text: '1');
+  final _purchasePrice = TextEditingController();
+  final _notes = TextEditingController();
+  final _storageLocation = TextEditingController();
+  String _condition = 'Near Mint';
   String _game = 'Pokémon';
 
   @override
@@ -720,6 +744,9 @@ class _AddCardDialogState extends State<_AddCardDialog> {
     _set.dispose();
     _number.dispose();
     _quantity.dispose();
+    _purchasePrice.dispose();
+    _notes.dispose();
+    _storageLocation.dispose();
     super.dispose();
   }
 
@@ -746,6 +773,25 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                 final quantity = int.tryParse(value ?? '');
                 return quantity == null || quantity < 1 ? 'Enter a quantity of at least 1' : null;
               }),
+              DropdownButtonFormField<String>(
+                value: _condition,
+                decoration: const InputDecoration(labelText: 'Condition'),
+                items: const ['Mint', 'Near Mint', 'Excellent', 'Good', 'Played', 'Poor']
+                    .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                onChanged: (value) => setState(() => _condition = value ?? 'Near Mint'),
+              ),
+              TextFormField(
+                controller: _purchasePrice,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Purchase price (€)', hintText: 'Optional'),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  final price = double.tryParse(value.replaceAll(',', '.'));
+                  return price == null || price < 0 ? 'Enter a valid non-negative price' : null;
+                },
+              ),
+              TextFormField(controller: _storageLocation, decoration: const InputDecoration(labelText: 'Storage location', hintText: 'e.g. Binder 1 / Page 3')),
+              TextFormField(controller: _notes, decoration: const InputDecoration(labelText: 'Notes'), maxLines: 2),
             ]),
           ),
         ),
@@ -760,6 +806,10 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                 setName: _set.text.trim(),
                 number: _number.text.trim(),
                 quantity: int.parse(_quantity.text),
+                condition: _condition,
+                purchasePrice: _purchasePrice.text.trim().isEmpty ? 0 : double.parse(_purchasePrice.text.replaceAll(',', '.')),
+                notes: _notes.text.trim(),
+                storageLocation: _storageLocation.text.trim(),
               ));
             },
             child: const Text('Add card'),
