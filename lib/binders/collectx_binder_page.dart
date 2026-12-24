@@ -76,7 +76,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
             hintText: 'e.g. Favourite Pokémon',
           ),
           onChanged: (value) => enteredName = value,
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(
