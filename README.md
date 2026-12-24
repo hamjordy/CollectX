@@ -7,10 +7,30 @@ CollectX is a premium, Android-first digital collection platform for trading car
 ## Product direction
 - Multi-TCG collection management: Pokémon, One Piece, Yu-Gi-Oh!, Magic: The Gathering and more
 - Digital binders, wishlist and graded-card tracking
-- Card scanning with transparent confidence and user confirmation
-- Market values with source and last-updated date
+- Camera-based card identification with transparent confidence and user confirmation
+- Market values with source, currency and last-updated date
 - Offline access to saved collection data
 - Dutch and English foundations
+
+## Provider architecture
+CollectX uses two complementary providers:
+
+- **PokéWallet** is the primary multi-TCG catalogue and market-data provider for card search, card details, sets, images and available prices.
+- **Valo.Vision** is the image-recognition provider for identifying cards from camera/gallery photos. Its recognition candidates are matched to PokéWallet catalogue records where possible; the collector confirms the result before saving.
+
+Neither provider replaces the other. PokéWallet catalogue search is not itself image recognition. Valo.Vision recognition is not a substitute for catalogue metadata or price data.
+
+Provider integration specifications:
+- [PokéWallet integration](docs/POKEWALLET_INTEGRATION.md)
+- [Valo.Vision integration](docs/VALO_VISION_INTEGRATION.md)
+
+## Security requirements
+- Provider API keys must remain server-side secrets. Never embed them in Flutter source, APK assets, remote config or Git.
+- Flutter communicates with authenticated CollectX backend endpoints; the backend calls the providers.
+- Do not ask users to paste API keys into chat or commit them to the repository.
+- Apply per-user rate limits, request validation, timeouts, caching and safe error handling.
+- Show price source, currency and observation/update time. Never invent missing prices.
+- Require user confirmation before a recognized card is added to a collection.
 
 ## Design tokens
 | Token | Hex |
@@ -31,7 +51,7 @@ flutter run
 ```
 
 ## Current status
-This is the initial application foundation. Scanner integrations, live pricing, authentication, cloud sync and production persistence are not implemented yet.
+The initial Flutter foundation is present. The provider architecture is selected and documented, but live provider calls, backend secret storage, production scanner flow, live pricing, authentication and cloud sync are not yet implemented. Do not treat the scanner or provider integration as operational until end-to-end tests with valid credentials pass.
 
 ## Quality gates
 Changes should pass static analysis and automated tests. Release readiness additionally requires Android device testing, persistence/sync checks, security review and regression testing.
