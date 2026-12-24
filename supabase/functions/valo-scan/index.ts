@@ -1,6 +1,10 @@
 // CollectX authenticated Valo.Vision proxy.
 // Deploy with Supabase Edge Functions; keep VALO_API_KEY in Supabase function secrets.
-import { corsHeaders } from "../_shared/cors.ts";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 
 const VALO_SCAN_URL = "https://api.valotcg.com/vision/v1/scans";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
