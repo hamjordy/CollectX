@@ -111,8 +111,8 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
       builder: (context) => AlertDialog(
         backgroundColor: CollectXColors.anthracite,
         title: const Text('Rename binder'),
-        content: TextField(
-          controller: TextEditingController(text: binder.name),
+        content: TextFormField(
+          initialValue: binder.name,
           autofocus: true,
           maxLength: 40,
           decoration: const InputDecoration(labelText: 'Binder name'),
