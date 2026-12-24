@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:collectx/main.dart';
+import 'package:collectx/auth/collectx_auth_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +66,35 @@ void main() {
     expect(find.text('Scan with Valo.Vision'), findsOneWidget);
     expect(find.text('Camera'), findsOneWidget);
     expect(find.text('Gallery'), findsOneWidget);
+  });
+
+  testWidgets('sign-in form validates input without making a network request', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: CollectXSignInPage(
+        homeBuilder: (_) => const Scaffold(body: Text('Signed in dashboard')),
+        offlineBuilder: (_) => const Scaffold(body: Text('Offline dashboard')),
+      ),
+    ));
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address and a password of at least 8 characters.'), findsOneWidget);
+    await tester.tap(find.text('New to CollectX? Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create account'), findsOneWidget);
+  });
+
+  testWidgets('sign-in screen keeps offline collection entry available', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: CollectXSignInPage(
+        homeBuilder: (_) => const Scaffold(body: Text('Signed in dashboard')),
+        offlineBuilder: (_) => const Scaffold(body: Text('Offline dashboard')),
+      ),
+    ));
+
+    await tester.tap(find.text('Continue offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Offline dashboard'), findsOneWidget);
   });
 
   testWidgets('user can add a card to the collection', (tester) async {
