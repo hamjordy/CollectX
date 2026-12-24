@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+// Flutter 3.50 currently deprecates the Material umbrella import in favor of
+// the not-yet-adopted material_ui package. Keep the stable Flutter SDK import.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -157,7 +160,7 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
         const Text('Photograph one card, review the matches and confirm the exact printing before adding it.', style: TextStyle(color: CollectXColors.muted, height: 1.45)),
         const SizedBox(height: 20),
         DropdownButtonFormField<String>(
-          value: _game,
+          initialValue: _game,
           decoration: const InputDecoration(labelText: 'Trading card game', filled: true),
           dropdownColor: CollectXColors.anthracite,
           items: _games.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
