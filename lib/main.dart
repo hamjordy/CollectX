@@ -78,7 +78,10 @@ class _CollectXSplashScreenState extends State<CollectXSplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => widget.backendEnabled
-            ? CollectXAuthGate(homeBuilder: (_) => const CollectionHomePage())
+            ? CollectXAuthGate(
+                homeBuilder: (_) => const CollectionHomePage(authEnabled: true),
+                offlineBuilder: (_) => const CollectionHomePage(),
+              )
             : const CollectionHomePage(),
         transitionDuration: const Duration(milliseconds: 550),
         transitionsBuilder: (_, animation, __, child) => FadeTransition(
@@ -285,7 +288,8 @@ class CollectXCard {
 }
 
 class CollectionHomePage extends StatefulWidget {
-  const CollectionHomePage({super.key});
+  const CollectionHomePage({super.key, this.authEnabled = false});
+  final bool authEnabled;
 
   @override
   State<CollectionHomePage> createState() => _CollectionHomePageState();
@@ -432,10 +436,11 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
       const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
-      const _InfoTab(
+      _InfoTab(
         icon: Icons.person_outline,
         title: 'Your profile',
         description: 'Your CollectX profile and account settings will appear here.',
+        onSignOut: authEnabled ? () => Supabase.instance.client.auth.signOut() : null,
       ),
     ];
 
@@ -646,10 +651,11 @@ class _AddCardDialogState extends State<_AddCardDialog> {
 }
 
 class _InfoTab extends StatelessWidget {
-  const _InfoTab({required this.icon, required this.title, required this.description});
+  const _InfoTab({required this.icon, required this.title, required this.description, this.onSignOut});
   final IconData icon;
   final String title;
   final String description;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -661,6 +667,10 @@ class _InfoTab extends StatelessWidget {
             Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             Text(description, textAlign: TextAlign.center, style: const TextStyle(color: CollectXColors.muted, height: 1.5)),
+            if (onSignOut != null) ...[
+              const SizedBox(height: 24),
+              OutlinedButton.icon(onPressed: onSignOut, icon: const Icon(Icons.logout), label: const Text('Sign out')),
+            ],
           ]),
         ),
       );
