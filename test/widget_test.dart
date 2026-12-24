@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> launchCollectX(WidgetTester tester) async {
-  await tester.pumpWidget(const CollectXApp());
+  await tester.pumpWidget(const CollectXApp(backendEnabled: false));
   await tester.pump(const Duration(milliseconds: 3100));
   await tester.pumpAndSettle();
 }
@@ -54,6 +54,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('MY COLLECTION'), findsOneWidget);
     expect(find.text('Your vault is waiting'), findsOneWidget);
+
+    await tester.tap(find.text('Catalogue').last);
+    await tester.pumpAndSettle();
+    expect(find.text('POKÉWALLET CATALOGUE'), findsOneWidget);
 
     await tester.tap(find.text('Scan').last);
     await tester.pumpAndSettle();
