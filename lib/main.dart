@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'scanner/valo_scanner_page.dart';
 
 void main() => runApp(const CollectXApp());
 
@@ -321,6 +322,36 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     }
   }
 
+
+  Future<void> _addRecognizedCard(Map<String, dynamic> card) async {
+    final edition = card['edition'];
+    final setName = edition is Map ? (edition['name']?.toString() ?? '') : '';
+    final game = (card['game'] ?? 'pokemon').toString();
+    final displayGame = switch (game) {
+      'pokemon' => 'Pokémon',
+      'onepiece' => 'One Piece',
+      'yugioh' => 'Yu-Gi-Oh!',
+      'magic' => 'Magic',
+      'lorcana' => 'Lorcana',
+      'vanguard' => 'Vanguard',
+      _ => game,
+    };
+    final recognized = CollectXCard(
+      name: (card['name'] ?? card['name_en'] ?? 'Unknown card').toString(),
+      game: displayGame,
+      setName: setName,
+      number: (card['number'] ?? '').toString(),
+      quantity: 1,
+    );
+    setState(() => _cards = [..._cards, recognized]);
+    await _saveCards();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${recognized.name} added to your collection')),
+      );
+    }
+  }
+
   Future<void> _removeCard(int index) async {
     final removed = _cards[index];
     setState(() => _cards = [..._cards]..removeAt(index));
@@ -337,12 +368,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     final pages = [
       _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard),
       _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
-      const _InfoTab(
-        icon: Icons.center_focus_strong,
-        title: 'Card scanner',
-        description:
-            'Card scanning is not connected yet. Your collection stays safe while this feature is being built.',
-      ),
+      ValoScannerPage(onCardConfirmed: _addRecognizedCard),
       const _InfoTab(
         icon: Icons.person_outline,
         title: 'Your profile',
