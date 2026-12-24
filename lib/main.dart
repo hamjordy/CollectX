@@ -36,7 +36,197 @@ class CollectXApp extends StatelessWidget {
           ),
           useMaterial3: true,
         ),
-        home: const CollectionHomePage(),
+        home: const CollectXSplashScreen(),
+      );
+}
+
+
+class CollectXSplashScreen extends StatefulWidget {
+  const CollectXSplashScreen({super.key});
+
+  @override
+  State<CollectXSplashScreen> createState() => _CollectXSplashScreenState();
+}
+
+class _CollectXSplashScreenState extends State<CollectXSplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..forward();
+
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.12, 0.82, curve: Curves.easeOutCubic),
+  );
+
+  late final Animation<double> _scale = Tween<double>(begin: 0.82, end: 1)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 2800), _enterApp);
+  }
+
+  void _enterApp() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => const CollectionHomePage(),
+        transitionDuration: const Duration(milliseconds: 550),
+        transitionsBuilder: (_, animation, __, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: CollectXColors.midnight,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.18),
+                    radius: 1.05,
+                    colors: [
+                      CollectXColors.purple.withValues(alpha: 0.20),
+                      CollectXColors.midnight,
+                      const Color(0xFF05060B),
+                    ],
+                    stops: const [0, 0.58, 1],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: -105,
+              right: -90,
+              child: _SplashGlow(color: CollectXColors.cyan.withValues(alpha: 0.10), size: 280),
+            ),
+            Positioned(
+              bottom: -130,
+              left: -100,
+              child: _SplashGlow(color: CollectXColors.purple.withValues(alpha: 0.16), size: 330),
+            ),
+            SafeArea(
+              child: Center(
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: ScaleTransition(
+                    scale: _scale,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 104,
+                          height: 104,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [CollectXColors.purple, CollectXColors.cyan],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: CollectXColors.purple.withValues(alpha: 0.34),
+                                blurRadius: 42,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.close_rounded, size: 68, color: CollectXColors.midnight),
+                        ),
+                        const SizedBox(height: 30),
+                        RichText(
+                          text: const TextSpan(
+                            style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 5),
+                            children: [
+                              TextSpan(text: 'COLLECT', style: TextStyle(color: CollectXColors.white)),
+                              TextSpan(text: 'X', style: TextStyle(color: CollectXColors.cyan)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 13),
+                        const Text(
+                          'YOUR COLLECTION. YOUR LEGACY.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: CollectXColors.gold,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.2,
+                          ),
+                        ),
+                        const SizedBox(height: 58),
+                        SizedBox(
+                          width: 112,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: const LinearProgressIndicator(
+                              minHeight: 3,
+                              backgroundColor: Color(0x332D2E3D),
+                              valueColor: AlwaysStoppedAnimation<Color>(CollectXColors.cyan),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+                        const Text(
+                          'PREPARING YOUR VAULT',
+                          style: TextStyle(color: CollectXColors.muted, fontSize: 9, letterSpacing: 2),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 28,
+              child: SafeArea(
+                child: TextButton(
+                  onPressed: _enterApp,
+                  child: const Text(
+                    'SKIP INTRO',
+                    style: TextStyle(color: CollectXColors.muted, fontSize: 10, letterSpacing: 1.8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _SplashGlow extends StatelessWidget {
+  const _SplashGlow({required this.color, required this.size});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+          ),
+        ),
       );
 }
 
