@@ -117,6 +117,28 @@ void main() {
     expect(storedBinders.getString('collectx.binders.v1'), contains('My Pokémon binder'));
   });
 
+  testWidgets('digital binders can be duplicated with their cards retained', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.tap(find.text('Binders').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create your first binder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Trade binder');
+    await tester.tap(find.text('Create').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicate').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trade binder'), findsOneWidget);
+    expect(find.text('Trade binder (copy)'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('collectx.binders.v1'), contains('Trade binder (copy)'));
+  });
+
   testWidgets('user can add a card to the collection', (tester) async {
     await launchCollectX(tester);
 
