@@ -73,11 +73,14 @@ Deno.serve(async (req: Request) => {
 
     if (!response.ok) {
       // Do not forward provider headers or credentials. Keep a safe status and payload.
+      const safeStatus = [400, 403, 413, 415, 422, 429, 503].includes(response.status)
+        ? response.status
+        : 502;
       return json({
         error: "vision_provider_error",
         provider_status: response.status,
         details: data,
-      }, response.status === 429 ? 429 : 502);
+      }, safeStatus);
     }
     return json({ provider: "valo_vision", result: data }, 200);
   } catch (error) {
