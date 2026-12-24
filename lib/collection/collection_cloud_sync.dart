@@ -8,10 +8,11 @@ class CollectionCloudSync {
   final SupabaseClient _client;
 
   Future<List<Map<String, dynamic>>> sync(
-    List<Map<String, dynamic>> localCards,
-  ) async {
+    List<Map<String, dynamic>> localCards, {
+    bool pruneRemote = false,
+  }) async {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('Sign in to sync your collection.');
+    if (user == null) throw Exception('Sign in to sync your collection.');
 
     final existingCollection = await _client
         .from('collections')
@@ -94,6 +95,32 @@ class CollectionCloudSync {
           'quantity': mergedQuantity,
         }).eq('id', remote['id']);
         remote['quantity'] = mergedQuantity;
+      }
+    }
+
+    if (pruneRemote) {
+      final localIdentities = localCards.map((card) => _identity(
+        game: card['game']?.toString() ?? '',
+        cardId: card['cardId']?.toString() ?? '',
+        name: card['name']?.toString() ?? '',
+        setName: card['setName']?.toString() ?? '',
+        number: card['number']?.toString() ?? '',
+        language: card['language']?.toString() ?? '',
+        variant: card['variant']?.toString() ?? '',
+      )).toSet();
+      for (final row in remoteRows) {
+        final identity = _identity(
+          game: row['game']?.toString() ?? '',
+          cardId: row['provider_card_id']?.toString() ?? '',
+          name: row['name']?.toString() ?? '',
+          setName: row['set_name']?.toString() ?? '',
+          number: row['card_number']?.toString() ?? '',
+          language: row['language']?.toString() ?? '',
+          variant: row['variant']?.toString() ?? '',
+        );
+        if (!localIdentities.contains(identity)) {
+          await _client.from('collection_cards').delete().eq('id', row['id']);
+        }
       }
     }
 
