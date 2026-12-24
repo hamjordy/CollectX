@@ -76,7 +76,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
             hintText: 'e.g. Favourite Pokémon',
           ),
           onChanged: (value) => enteredName = value,
-          onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(
@@ -117,7 +117,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
           maxLength: 40,
           decoration: const InputDecoration(labelText: 'Binder name'),
           onChanged: (value) => enteredName = value,
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
