@@ -37,7 +37,9 @@ void main() {
     await tester.tap(find.text('Scan').last);
     await tester.pumpAndSettle();
     expect(find.text('Card scanner'), findsOneWidget);
-    expect(find.textContaining('not connected yet'), findsOneWidget);
+    expect(find.text('Scan with Valo.Vision'), findsOneWidget);
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Gallery'), findsOneWidget);
   });
 
   testWidgets('user can add a card to the collection', (tester) async {
