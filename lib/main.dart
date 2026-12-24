@@ -78,7 +78,7 @@ class _CollectXSplashScreenState extends State<CollectXSplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => widget.backendEnabled
-            ? const CollectXAuthGate()
+            ? CollectXAuthGate(homeBuilder: (_) => const CollectionHomePage())
             : const CollectionHomePage(),
         transitionDuration: const Duration(milliseconds: 550),
         transitionsBuilder: (_, animation, __, child) => FadeTransition(
