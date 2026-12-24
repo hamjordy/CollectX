@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
-import '../main.dart';
+import '../theme/collectx_colors.dart';
 
 class ValoScannerPage extends StatefulWidget {
   const ValoScannerPage({super.key, required this.onCardConfirmed});
@@ -42,8 +42,8 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     'magic': 'Magic: The Gathering',
     'lorcana': 'Disney Lorcana',
     'vanguard': 'Cardfight!! Vanguard',
-    'flesh-and-blood': 'Flesh and Blood',
-    'dragonball-super': 'Dragon Ball Super',
+    'flesh_and_blood': 'Flesh and Blood',
+    'dragonball_super': 'Dragon Ball Super',
     'digimon': 'Digimon',
   };
 
