@@ -132,6 +132,7 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     if (status == 504) return 'The scan took too long. Try again with a clearer photo.';
     if (status == 413) return 'Photo is too large. Choose a smaller image.';
     if (status == 415) return 'Use a JPEG, PNG or WebP photo.';
+    if (status == 422) return 'Valo.Vision could not read this photo. Use one clear card, flat and in focus.';
     if (code == 'vision_provider_error') return 'Valo.Vision could not process this photo (HTTP $status).';
     return 'Scanner request failed (HTTP $status: $code).';
   }
