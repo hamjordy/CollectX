@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme/collectx_colors.dart';
-import '../main.dart';
 
 class CollectXAuthGate extends StatelessWidget {
-  const CollectXAuthGate({super.key});
+  const CollectXAuthGate({super.key, required this.homeBuilder});
+  final WidgetBuilder homeBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -14,16 +14,17 @@ class CollectXAuthGate extends StatelessWidget {
       stream: client.auth.onAuthStateChange,
       builder: (context, snapshot) {
         if (client.auth.currentSession != null) {
-          return const CollectionHomePage();
+          return homeBuilder(context);
         }
-        return const CollectXSignInPage();
+        return CollectXSignInPage(homeBuilder: homeBuilder);
       },
     );
   }
 }
 
 class CollectXSignInPage extends StatefulWidget {
-  const CollectXSignInPage({super.key});
+  const CollectXSignInPage({super.key, required this.homeBuilder});
+  final WidgetBuilder homeBuilder;
 
   @override
   State<CollectXSignInPage> createState() => _CollectXSignInPageState();
@@ -86,7 +87,7 @@ class _CollectXSignInPageState extends State<CollectXSignInPage> {
 
   void _continueOffline() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const CollectionHomePage()),
+      MaterialPageRoute<void>(builder: widget.homeBuilder),
     );
   }
 
