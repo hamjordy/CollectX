@@ -6,13 +6,24 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'auth/collectx_auth_gate.dart';
+import 'catalog/pokewallet_catalog_page.dart';
 import 'theme/collectx_colors.dart';
 import 'scanner/valo_scanner_page.dart';
 
-void main() => runApp(const CollectXApp());
+const collectxSupabaseUrl = 'https://bcsynyzmgboxkbhuicgu.supabase.co';
+const collectxPublishableKey = 'sb_publishable_TBfp10v7ftZKz3hh5O5PncQ_G2dj49F0';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: collectxSupabaseUrl, publishableKey: collectxPublishableKey);
+  runApp(const CollectXApp());
+}
 
 class CollectXApp extends StatelessWidget {
-  const CollectXApp({super.key});
+  const CollectXApp({super.key, this.backendEnabled = true});
+  final bool backendEnabled;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -28,13 +39,14 @@ class CollectXApp extends StatelessWidget {
           ),
           useMaterial3: true,
         ),
-        home: const CollectXSplashScreen(),
+        home: CollectXSplashScreen(backendEnabled: backendEnabled),
       );
 }
 
 
 class CollectXSplashScreen extends StatefulWidget {
-  const CollectXSplashScreen({super.key});
+  const CollectXSplashScreen({super.key, this.backendEnabled = true});
+  final bool backendEnabled;
 
   @override
   State<CollectXSplashScreen> createState() => _CollectXSplashScreenState();
@@ -65,7 +77,9 @@ class _CollectXSplashScreenState extends State<CollectXSplashScreen>
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        pageBuilder: (_, __, ___) => const CollectionHomePage(),
+        pageBuilder: (_, __, ___) => widget.backendEnabled
+            ? const CollectXAuthGate()
+            : const CollectionHomePage(),
         transitionDuration: const Duration(milliseconds: 550),
         transitionsBuilder: (_, animation, __, child) => FadeTransition(
           opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
@@ -416,6 +430,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     final pages = [
       _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard),
       _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
+      const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
       const _InfoTab(
         icon: Icons.person_outline,
@@ -442,7 +457,8 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Collection'),
-          NavigationDestination(icon: Icon(Icons.center_focus_weak), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.search_rounded), label: 'Catalogue'),
+        NavigationDestination(icon: Icon(Icons.center_focus_weak), label: 'Scan'),
           NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
         ],
       ),
