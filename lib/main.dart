@@ -578,7 +578,8 @@ class _CollectionTabState extends State<_CollectionTab> {
 
   @override
   Widget build(BuildContext context) {
-    final games = ['All games', ...widget.cards.map((card) => card.game).toSet().toList()..sort()];
+    final uniqueGames = widget.cards.map((card) => card.game).toSet().toList()..sort();
+    final games = ['All games', ...uniqueGames];
     final query = _searchController.text.trim().toLowerCase();
     final filtered = widget.cards.asMap().entries.where((entry) {
       final card = entry.value;
@@ -589,10 +590,13 @@ class _CollectionTabState extends State<_CollectionTab> {
     switch (_sort) {
       case 'Name A–Z':
         filtered.sort((a, b) => a.value.name.toLowerCase().compareTo(b.value.name.toLowerCase()));
+        break;
       case 'Quantity: high to low':
         filtered.sort((a, b) => b.value.quantity.compareTo(a.value.quantity));
+        break;
       case 'Game':
         filtered.sort((a, b) => a.value.game.compareTo(b.value.game));
+        break;
     }
 
     return ListView(
