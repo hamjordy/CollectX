@@ -13,7 +13,7 @@ import 'theme/collectx_colors.dart';
 import 'scanner/valo_scanner_page.dart';
 
 const collectxSupabaseUrl = 'https://bcsynyzmgboxkbhuicgu.supabase.co';
-const collectxPublishableKey = 'sb_publishable_TBfp10v7ftZKz3hh5O5PncQ_G2dj49F0';
+const collectxPublishableKey = 'sb_publishable_TBfp10v7ftZk3hh5O5PncQ_G2dj49F0';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
