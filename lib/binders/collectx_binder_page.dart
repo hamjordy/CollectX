@@ -98,6 +98,8 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
           id: DateTime.now().microsecondsSinceEpoch.toString(),
           name: name.trim(),
           cardKeys: [],
+          description: '',
+          coverStyle: 0,
         ),
       ];
     });
@@ -133,11 +135,63 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
     await _save();
   }
 
+  Future<void> _customizeBinder(_Binder binder) async {
+    var description = binder.description;
+    var coverStyle = binder.coverStyle;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: CollectXColors.anthracite,
+          title: const Text('Customize binder'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                initialValue: description,
+                maxLength: 120,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Description'),
+                onChanged: (value) => description = value,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                value: coverStyle,
+                decoration: const InputDecoration(labelText: 'Cover style'),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('Purple / Cyan')),
+                  DropdownMenuItem(value: 1, child: Text('Midnight Gold')),
+                  DropdownMenuItem(value: 2, child: Text('Ocean Blue')),
+                  DropdownMenuItem(value: 3, child: Text('Crimson')),
+                ],
+                onChanged: (value) => setDialogState(() => coverStyle = value ?? 0),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (result != true) return;
+    setState(() {
+      final index = _binders.indexWhere((item) => item.id == binder.id);
+      if (index >= 0) {
+        _binders[index] = binder.copyWith(description: description.trim(), coverStyle: coverStyle);
+      }
+    });
+    await _save();
+  }
+
   Future<void> _duplicateBinder(_Binder binder) async {
     final copy = _Binder(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: '${binder.name} (copy)',
       cardKeys: List<String>.from(binder.cardKeys),
+      description: binder.description,
+      coverStyle: binder.coverStyle,
     );
     setState(() => _binders = [..._binders, copy]);
     await _save();
@@ -259,6 +313,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
                                 cardCount: count,
                                 onTap: () => _openBinder(binder),
                                 onRename: () => _renameBinder(binder),
+                                onCustomize: () => _customizeBinder(binder),
                                 onDuplicate: () => _duplicateBinder(binder),
                                 onDelete: () => _deleteBinder(binder),
                               );
@@ -285,6 +340,7 @@ class _BinderTile extends StatelessWidget {
     required this.cardCount,
     required this.onTap,
     required this.onRename,
+    required this.onCustomize,
     required this.onDuplicate,
     required this.onDelete,
   });
@@ -293,6 +349,7 @@ class _BinderTile extends StatelessWidget {
   final int cardCount;
   final VoidCallback onTap;
   final VoidCallback onRename;
+  final VoidCallback onCustomize;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
 
@@ -307,11 +364,11 @@ class _BinderTile extends StatelessWidget {
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: CollectXColors.purple.withValues(alpha: 0.32)),
-              gradient: const LinearGradient(
+              border: Border.all(color: _coverAccent(binder.coverStyle).withValues(alpha: 0.42)),
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF302247), CollectXColors.anthracite, Color(0xFF10232D)],
+                colors: _coverColors(binder.coverStyle),
               ),
             ),
             child: Column(
@@ -325,11 +382,13 @@ class _BinderTile extends StatelessWidget {
                       padding: EdgeInsets.zero,
                       onSelected: (value) {
                         if (value == 'rename') onRename();
+                        if (value == 'customize') onCustomize();
                         if (value == 'duplicate') onDuplicate();
                         if (value == 'delete') onDelete();
                       },
                       itemBuilder: (_) => const [
                         PopupMenuItem(value: 'rename', child: Text('Rename')),
+                        PopupMenuItem(value: 'customize', child: Text('Customize')),
                         PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
                         PopupMenuItem(value: 'delete', child: Text('Delete')),
                       ],
@@ -340,6 +399,11 @@ class _BinderTile extends StatelessWidget {
                 Text(binder.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 5),
+                if (binder.description.isNotEmpty) ...[
+                  Text(binder.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: CollectXColors.muted, fontSize: 10)),
+                  const SizedBox(height: 4),
+                ],
                 Text('$cardCount cards', style: const TextStyle(color: CollectXColors.muted, fontSize: 12)),
                 const SizedBox(height: 12),
                 const Row(children: [
@@ -499,32 +563,56 @@ class _BinderDetailPageState extends State<_BinderDetailPage> {
   }
 }
 
+Color _coverAccent(int style) => switch (style) {
+  1 => CollectXColors.gold,
+  2 => const Color(0xFF329DFF),
+  3 => const Color(0xFFFF5577),
+  _ => CollectXColors.purple,
+};
+
+List<Color> _coverColors(int style) => switch (style) {
+  1 => [const Color(0xFF44351D), CollectXColors.anthracite, const Color(0xFF1E2029)],
+  2 => [const Color(0xFF123C62), CollectXColors.anthracite, const Color(0xFF102D42)],
+  3 => [const Color(0xFF51202D), CollectXColors.anthracite, const Color(0xFF291722)],
+  _ => [const Color(0xFF302247), CollectXColors.anthracite, const Color(0xFF10232D)],
+};
+
 class _Binder {
   const _Binder({
     required this.id,
     required this.name,
     required this.cardKeys,
+    this.description = '',
+    this.coverStyle = 0,
   });
 
   final String id;
   final String name;
   final List<String> cardKeys;
+  final String description;
+  final int coverStyle;
 
-  _Binder copyWith({String? name, List<String>? cardKeys}) => _Binder(
+  _Binder copyWith({String? name, List<String>? cardKeys, String? description, int? coverStyle}) => _Binder(
         id: id,
         name: name ?? this.name,
         cardKeys: cardKeys ?? this.cardKeys,
+        description: description ?? this.description,
+        coverStyle: coverStyle ?? this.coverStyle,
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'cardKeys': cardKeys,
+        'description': description,
+        'coverStyle': coverStyle,
       };
 
   factory _Binder.fromJson(Map<String, dynamic> json) => _Binder(
         id: json['id'] as String,
         name: json['name'] as String,
         cardKeys: (json['cardKeys'] as List<dynamic>? ?? []).cast<String>(),
+        description: json['description'] as String? ?? '',
+        coverStyle: (json['coverStyle'] as num?)?.toInt() ?? 0,
       );
 }
