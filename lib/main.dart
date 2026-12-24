@@ -440,7 +440,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
         icon: Icons.person_outline,
         title: 'Your profile',
         description: 'Your CollectX profile and account settings will appear here.',
-        onSignOut: authEnabled ? () => Supabase.instance.client.auth.signOut() : null,
+        onSignOut: widget.authEnabled ? () => Supabase.instance.client.auth.signOut() : null,
       ),
     ];
 
