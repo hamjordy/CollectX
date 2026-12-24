@@ -97,6 +97,24 @@ void main() {
     expect(find.text('Offline dashboard'), findsOneWidget);
   });
 
+  testWidgets('digital binders screen creates and persists a named binder', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.tap(find.text('Binders').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Digital binders'), findsOneWidget);
+    expect(find.text('Your first binder starts here'), findsOneWidget);
+
+    await tester.tap(find.text('Create your first binder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'My Pokémon binder');
+    await tester.tap(find.text('Create').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Pokémon binder'), findsOneWidget);
+    expect(find.text('0 cards'), findsOneWidget);
+  });
+
   testWidgets('user can add a card to the collection', (tester) async {
     await launchCollectX(tester);
 
