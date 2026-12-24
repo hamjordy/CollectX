@@ -51,7 +51,7 @@ flutter run
 ```
 
 ## Current status
-The initial Flutter foundation is present. The provider architecture is selected and documented, but live provider calls, backend secret storage, production scanner flow, live pricing, authentication and cloud sync are not yet implemented. Do not treat the scanner or provider integration as operational until end-to-end tests with valid credentials pass.
+The Flutter foundation, local offline collection, scanner screen and Valo.Vision Supabase Edge Function are present. The Valo scanner has not yet been verified end-to-end on a physical Android device. PokéWallet is documented as the catalogue and market-data provider, but its live backend proxy, card search, price display, user authentication and cloud sync are not yet implemented. Do not treat any provider flow as production-ready until end-to-end tests with valid credentials pass.
 
 ## Quality gates
 Changes should pass static analysis and automated tests. Release readiness additionally requires Android device testing, persistence/sync checks, security review and regression testing.
