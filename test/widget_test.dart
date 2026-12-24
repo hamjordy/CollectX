@@ -113,6 +113,8 @@ void main() {
 
     expect(find.text('My Pokémon binder'), findsOneWidget);
     expect(find.text('0 cards'), findsOneWidget);
+    final storedBinders = await SharedPreferences.getInstance();
+    expect(storedBinders.getString('collectx.binders.v1'), contains('My Pokémon binder'));
   });
 
   testWidgets('user can add a card to the collection', (tester) async {
