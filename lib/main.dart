@@ -229,6 +229,10 @@ class CollectXCard {
     required this.setName,
     required this.number,
     required this.quantity,
+    this.cardId = '',
+    this.language = '',
+    this.rarity = '',
+    this.variant = '',
   });
 
   final String name;
@@ -236,6 +240,10 @@ class CollectXCard {
   final String setName;
   final String number;
   final int quantity;
+  final String cardId;
+  final String language;
+  final String rarity;
+  final String variant;
 
   Map<String, Object> toJson() => {
         'name': name,
@@ -243,6 +251,10 @@ class CollectXCard {
         'setName': setName,
         'number': number,
         'quantity': quantity,
+        'cardId': cardId,
+        'language': language,
+        'rarity': rarity,
+        'variant': variant,
       };
 
   factory CollectXCard.fromJson(Map<String, dynamic> json) => CollectXCard(
@@ -251,6 +263,10 @@ class CollectXCard {
         setName: (json['setName'] as String?) ?? '',
         number: (json['number'] as String?) ?? '',
         quantity: (json['quantity'] as int?) ?? 1,
+        cardId: (json['cardId'] as String?) ?? '',
+        language: (json['language'] as String?) ?? '',
+        rarity: (json['rarity'] as String?) ?? '',
+        variant: (json['variant'] as String?) ?? '',
       );
 }
 
@@ -327,12 +343,17 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       'vanguard' => 'Vanguard',
       _ => game,
     };
+    final variants = card['variants'];
     final recognized = CollectXCard(
       name: (card['name'] ?? card['name_en'] ?? 'Unknown card').toString(),
       game: displayGame,
       setName: setName,
       number: (card['number'] ?? '').toString(),
       quantity: 1,
+      cardId: (card['card_id'] ?? '').toString(),
+      language: (card['language'] ?? '').toString(),
+      rarity: (card['rarity'] ?? '').toString(),
+      variant: variants is List ? variants.map((item) => item.toString()).join(', ') : '',
     );
     setState(() => _cards = [..._cards, recognized]);
     await _saveCards();
