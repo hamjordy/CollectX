@@ -15,7 +15,7 @@ class PokewalletCatalogPage extends StatefulWidget {
 
 class _PokewalletCatalogPageState extends State<PokewalletCatalogPage> {
   static const _baseUrl = 'https://bcsynyzmgboxkbhuicgu.supabase.co';
-  static const _publishableKey = 'sb_publishable_TBfp10v7ftZKz3hh5O5PncQ_G2dj49F0';
+  static const _publishableKey = 'sb_publishable_TBfp10v7ftZk3hh5O5PncQ_G2dj49F0';
 
   static const _games = <String, String>{
     'pokemon': 'Pokémon',
