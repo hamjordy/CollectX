@@ -555,45 +555,127 @@ class _HomeTab extends StatelessWidget {
       );
 }
 
-class _CollectionTab extends StatelessWidget {
+class _CollectionTab extends StatefulWidget {
   const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove});
   final List<CollectXCard> cards;
   final bool isLoading;
   final ValueChanged<int> onRemove;
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
-        children: [
-          const Text('MY COLLECTION', style: TextStyle(fontSize: 12, letterSpacing: 2, color: CollectXColors.cyan, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text('${cards.length} unique entries', style: const TextStyle(color: CollectXColors.muted)),
-          const SizedBox(height: 22),
-          if (isLoading) const Center(child: CircularProgressIndicator())
-          else if (cards.isEmpty)
-            const _EmptyCollection()
-          else
-            ...cards.asMap().entries.map((entry) {
-              final index = entry.key;
-              final card = entry.value;
-              return Card(
-                color: CollectXColors.anthracite,
-                child: ListTile(
-                  leading: const CircleAvatar(backgroundColor: Color(0x332D9FFF), child: Icon(Icons.style_outlined, color: CollectXColors.cyan)),
-                  title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}'),
-                  trailing: IconButton(
-                    tooltip: 'Remove card',
-                    onPressed: () => onRemove(index),
-                    icon: const Icon(Icons.delete_outline, color: CollectXColors.muted),
-                  ),
+  State<_CollectionTab> createState() => _CollectionTabState();
+}
+
+class _CollectionTabState extends State<_CollectionTab> {
+  final _searchController = TextEditingController();
+  String _gameFilter = 'All games';
+  String _sort = 'Recently added';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final games = ['All games', ...widget.cards.map((card) => card.game).toSet().toList()..sort()];
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = widget.cards.asMap().entries.where((entry) {
+      final card = entry.value;
+      final matchesGame = _gameFilter == 'All games' || card.game == _gameFilter;
+      final searchable = [card.name, card.game, card.setName, card.number, card.rarity, card.language, card.variant].join(' ').toLowerCase();
+      return matchesGame && (query.isEmpty || searchable.contains(query));
+    }).toList();
+    switch (_sort) {
+      case 'Name A–Z':
+        filtered.sort((a, b) => a.value.name.toLowerCase().compareTo(b.value.name.toLowerCase()));
+      case 'Quantity: high to low':
+        filtered.sort((a, b) => b.value.quantity.compareTo(a.value.quantity));
+      case 'Game':
+        filtered.sort((a, b) => a.value.game.compareTo(b.value.game));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
+      children: [
+        const Text('MY COLLECTION', style: TextStyle(fontSize: 12, letterSpacing: 2, color: CollectXColors.cyan, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Text('\u0024{widget.cards.length} unique entries • \u0024{widget.cards.fold<int>(0, (sum, card) => sum + card.quantity)} cards total', style: const TextStyle(color: CollectXColors.muted)),
+        const SizedBox(height: 18),
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search name, set, number, language…',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+              tooltip: 'Clear search',
+              onPressed: () { _searchController.clear(); setState(() {}); },
+              icon: const Icon(Icons.close),
+            ),
+            filled: true,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: DropdownButtonFormField<String>(
+            value: _gameFilter,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Game', filled: true, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+            items: games.map((game) => DropdownMenuItem(value: game, child: Text(game, overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (value) => setState(() => _gameFilter = value ?? 'All games'),
+          )),
+          const SizedBox(width: 10),
+          Expanded(child: DropdownButtonFormField<String>(
+            value: _sort,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Sort by', filled: true, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+            items: const [
+              DropdownMenuItem(value: 'Recently added', child: Text('Recently added')),
+              DropdownMenuItem(value: 'Name A–Z', child: Text('Name A–Z')),
+              DropdownMenuItem(value: 'Quantity: high to low', child: Text('Quantity: high to low')),
+              DropdownMenuItem(value: 'Game', child: Text('Game')),
+            ],
+            onChanged: (value) => setState(() => _sort = value ?? 'Recently added'),
+          )),
+        ]),
+        const SizedBox(height: 16),
+        if (widget.isLoading) const Center(child: CircularProgressIndicator())
+        else if (widget.cards.isEmpty)
+          const _EmptyCollection()
+        else if (filtered.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(28),
+            child: Column(children: [
+              Icon(Icons.search_off, size: 38, color: CollectXColors.muted),
+              SizedBox(height: 10),
+              Text('No matching cards', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 5),
+              Text('Try another search or game filter.', textAlign: TextAlign.center, style: TextStyle(color: CollectXColors.muted)),
+            ]),
+          )
+        else
+          ...filtered.map((entry) {
+            final card = entry.value;
+            return Card(
+              color: CollectXColors.anthracite,
+              child: ListTile(
+                leading: const CircleAvatar(backgroundColor: Color(0x332D9FFF), child: Icon(Icons.style_outlined, color: CollectXColors.cyan)),
+                title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('\u0024{card.game} • Qty \u0024{card.quantity}\u0024{card.setName.isEmpty ? '' : ' • \u0024{card.setName}'}'),
+                trailing: IconButton(
+                  tooltip: 'Remove card',
+                  onPressed: () => widget.onRemove(entry.key),
+                  icon: const Icon(Icons.delete_outline, color: CollectXColors.muted),
                 ),
-              );
-            }),
-        ],
-      );
+              ),
+            );
+          }),
+      ],
+    );
+  }
 }
 
 class _EmptyCollection extends StatelessWidget {
