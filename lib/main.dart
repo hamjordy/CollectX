@@ -1,3 +1,7 @@
+// The Flutter SDK currently flags the stable Material library import as deprecated.
+// Keep the supported Material widgets while the SDK migration path is clarified.
+// ignore_for_file: deprecated_member_use
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
