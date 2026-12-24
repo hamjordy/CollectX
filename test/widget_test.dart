@@ -17,6 +17,7 @@ void main() {
     expect(find.text('COLLECT'), findsOneWidget);
     expect(find.text('YOUR COLLECTION.\nYOUR LEGACY.'), findsOneWidget);
     expect(find.text('Add a card'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Digital binders'), 300);
     expect(find.text('Digital binders'), findsOneWidget);
   });
 
