@@ -93,8 +93,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
     // Wait for the dialog's reverse transition to detach its TextField.
     await Future<void>.delayed(const Duration(milliseconds: 250));
     // Wait for the dialog's reverse transition to detach its TextField.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    controller.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), controller.dispose);
     if (name == null || name.trim().isEmpty) return;
     setState(() {
       _binders = [
