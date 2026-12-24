@@ -139,6 +139,36 @@ void main() {
     expect(prefs.getString('collectx.binders.v1'), contains('Trade binder (copy)'));
   });
 
+  testWidgets('binder customization saves description and cover preset', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.tap(find.text('Binders').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create your first binder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Display binder');
+    await tester.tap(find.text('Create').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customize').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'My showcase collection');
+    await tester.tap(find.text('Cover style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Midnight Gold').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My showcase collection'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('collectx.binders.v1')!;
+    expect(saved, contains('My showcase collection'));
+    expect(saved, contains('"coverStyle":1'));
+  });
+
   testWidgets('user can add a card to the collection', (tester) async {
     await launchCollectX(tester);
 
