@@ -10,8 +10,8 @@ const VALO_SCAN_URL = "https://api.valotcg.com/vision/v1/scans";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_GAMES = new Set([
-  "pokemon", "one-piece", "yugioh", "magic", "lorcana", "vanguard",
-  "flesh-and-blood", "dragon-ball", "digimon", "star-wars", "riftbound",
+  "pokemon", "onepiece", "yugioh", "magic", "lorcana", "vanguard",
+  "flesh_and_blood", "dragonball_super", "digimon", "star_wars_unlimited", "riftbound",
 ]);
 
 Deno.serve(async (req: Request) => {
