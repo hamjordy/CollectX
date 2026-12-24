@@ -1,9 +1,9 @@
 # PokéWallet integration decision
 
-Status: provider selected. API credentials and backend integration are not yet configured.
+Status: PokéWallet is selected for catalogue and market data. Valo.Vision is separately selected for photo recognition. PokéWallet live calls and the CollectX server-side proxy are not yet implemented. Do not treat either provider as fully end-to-end verified.
 
 ## Provider
-PokéWallet is the selected card catalogue, image and market-data provider for CollectX. Valo.Vision is no longer the selected provider.
+PokéWallet is the selected card catalogue, image and market-data provider for CollectX. Valo.Vision remains the selected photo-recognition provider; it complements PokéWallet rather than replacing it.
 
 Official documentation:
 - API: https://pokewallet.io/api-docs
