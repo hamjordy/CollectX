@@ -1,3 +1,7 @@
+// Flutter 3.50 flags the stable Material library import as deprecated.
+// Keep the supported Color API while the SDK migration path is clarified.
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 /// Shared Dark Luxury palette used by the CollectX app and feature screens.
