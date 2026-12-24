@@ -133,6 +133,16 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
     await _save();
   }
 
+  Future<void> _duplicateBinder(_Binder binder) async {
+    final copy = _Binder(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: '${binder.name} (copy)',
+      cardKeys: List<String>.from(binder.cardKeys),
+    );
+    setState(() => _binders = [..._binders, copy]);
+    await _save();
+  }
+
   Future<void> _deleteBinder(_Binder binder) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -249,6 +259,7 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
                                 cardCount: count,
                                 onTap: () => _openBinder(binder),
                                 onRename: () => _renameBinder(binder),
+                                onDuplicate: () => _duplicateBinder(binder),
                                 onDelete: () => _deleteBinder(binder),
                               );
                             },
@@ -274,6 +285,7 @@ class _BinderTile extends StatelessWidget {
     required this.cardCount,
     required this.onTap,
     required this.onRename,
+    required this.onDuplicate,
     required this.onDelete,
   });
 
@@ -281,6 +293,7 @@ class _BinderTile extends StatelessWidget {
   final int cardCount;
   final VoidCallback onTap;
   final VoidCallback onRename;
+  final VoidCallback onDuplicate;
   final VoidCallback onDelete;
 
   @override
@@ -310,9 +323,14 @@ class _BinderTile extends StatelessWidget {
                     const Spacer(),
                     PopupMenuButton<String>(
                       padding: EdgeInsets.zero,
-                      onSelected: (value) => value == 'rename' ? onRename() : onDelete(),
+                      onSelected: (value) {
+                        if (value == 'rename') onRename();
+                        if (value == 'duplicate') onDuplicate();
+                        if (value == 'delete') onDelete();
+                      },
                       itemBuilder: (_) => const [
                         PopupMenuItem(value: 'rename', child: Text('Rename')),
+                        PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
                         PopupMenuItem(value: 'delete', child: Text('Delete')),
                       ],
                     ),
