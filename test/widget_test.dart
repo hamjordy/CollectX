@@ -5,7 +5,7 @@ import 'package:collectx/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+Future<void> launchCollectX(WidgetTester tester) async {\n  await tester.pumpWidget(const CollectXApp());\n  await tester.pump(const Duration(milliseconds: 3100));\n  await tester.pumpAndSettle();\n}\n\nvoid main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
