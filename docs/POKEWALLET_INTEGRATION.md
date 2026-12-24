@@ -1,6 +1,6 @@
 # PokéWallet integration decision
 
-Status: PokéWallet is selected for catalogue and market data. Valo.Vision is separately selected for photo recognition. PokéWallet live calls and the CollectX server-side proxy are not yet implemented. Do not treat either provider as fully end-to-end verified.
+Status: PokéWallet is selected for catalogue and market data. Valo.Vision is separately selected for photo recognition. The `pokewallet` Supabase Edge Function is deployed and its source is committed. Live upstream requests still require `POKEWALLET_API_KEY` in CollectX Supabase and a signed-in CollectX user; the Flutter search UI is not connected yet. Do not treat the provider as end-to-end verified.
 
 ## Provider
 PokéWallet is the selected card catalogue, image and market-data provider for CollectX. Valo.Vision remains the selected photo-recognition provider; it complements PokéWallet rather than replacing it.
@@ -54,3 +54,12 @@ A photo capture plus text search is not an AI card recognition result. Keep manu
 5. API errors and quota exhaustion do not crash the app.
 6. No API key appears in the APK or repository.
 7. Do not mark the scanner GREEN until camera capture, actual image-based identification, user confirmation and save-to-collection are tested end-to-end. PokéWallet catalogue search alone does not satisfy this criterion.
+
+
+## CollectX backend proxy
+
+The deployed `pokewallet` Edge Function accepts authenticated GET requests with `action=search|sets|set|card`, `game=<slug>`, and the corresponding `q`, `set`, or `id` parameter. It supports all 12 documented game slugs, caps pagination and response size, applies a 20-second upstream timeout, and returns upstream rate-limit headers. It requires a real Supabase Auth user (the public anon key alone is not sufficient) and reads `POKEWALLET_API_KEY` only from server-side function secrets. Never put that key in Flutter or GitHub.
+
+Example after sign-in: `GET /functions/v1/pokewallet?game=pokemon&action=search&q=charizard&limit=20`.
+
+Before live use, add the `POKEWALLET_API_KEY` secret to the CollectX Supabase project and complete the Flutter Auth/search integration. The function currently has no per-user quota ledger; upstream PokéWallet limits remain the final quota boundary.
