@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const CollectXApp());
 
@@ -33,72 +36,348 @@ class CollectXApp extends StatelessWidget {
       );
 }
 
-class CollectionHomePage extends StatelessWidget {
+class CollectXCard {
+  const CollectXCard({
+    required this.name,
+    required this.game,
+    required this.setName,
+    required this.number,
+    required this.quantity,
+  });
+
+  final String name;
+  final String game;
+  final String setName;
+  final String number;
+  final int quantity;
+
+  Map<String, Object> toJson() => {
+        'name': name,
+        'game': game,
+        'setName': setName,
+        'number': number,
+        'quantity': quantity,
+      };
+
+  factory CollectXCard.fromJson(Map<String, dynamic> json) => CollectXCard(
+        name: json['name'] as String,
+        game: json['game'] as String,
+        setName: (json['setName'] as String?) ?? '',
+        number: (json['number'] as String?) ?? '',
+        quantity: (json['quantity'] as int?) ?? 1,
+      );
+}
+
+class CollectionHomePage extends StatefulWidget {
   const CollectionHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const _TopBar(),
-                    const SizedBox(height: 34),
-                    const Text(
-                      'YOUR COLLECTION.\nYOUR LEGACY.',
-                      style: TextStyle(
-                        color: CollectXColors.white,
-                        fontSize: 27,
-                        height: 1.18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Every card has a story. Keep yours together.',
-                      style: TextStyle(color: CollectXColors.muted, fontSize: 14),
-                    ),
-                    const SizedBox(height: 26),
-                    const _VaultCard(),
-                    const SizedBox(height: 28),
-                    const _SectionHeading(title: 'YOUR UNIVERSE', action: 'Explore'),
-                    const SizedBox(height: 14),
-                    const Row(children: [
-                      Expanded(child: _GameTile(name: 'Pokémon', detail: 'Start a collection', symbol: 'P', accent: CollectXColors.gold)),
-                      SizedBox(width: 12),
-                      Expanded(child: _GameTile(name: 'One Piece', detail: 'Start a collection', symbol: '海', accent: CollectXColors.cyan)),
-                    ]),
-                    const SizedBox(height: 12),
-                    const Row(children: [
-                      Expanded(child: _GameTile(name: 'Yu-Gi-Oh!', detail: 'Coming to your vault', symbol: '遊', accent: CollectXColors.purple)),
-                      SizedBox(width: 12),
-                      Expanded(child: _GameTile(name: 'Magic', detail: 'Coming to your vault', symbol: 'M', accent: CollectXColors.gold)),
-                    ]),
-                    const SizedBox(height: 28),
-                    const _SectionHeading(title: 'QUICK ACCESS', action: ''),
-                    const SizedBox(height: 14),
-                    const _QuickAction(icon: Icons.collections_bookmark_outlined, title: 'Digital binders', subtitle: 'Organise cards your way'),
-                    const _QuickAction(icon: Icons.center_focus_strong, title: 'Card scanner', subtitle: 'Identify cards with confirmation'),
-                    const _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Keep an eye on cards you want'),
-                  ]),
+  State<CollectionHomePage> createState() => _CollectionHomePageState();
+}
+
+class _CollectionHomePageState extends State<CollectionHomePage> {
+  static const _storageKey = 'collectx.cards.v1';
+  int _selectedIndex = 0;
+  List<CollectXCard> _cards = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCards();
+  }
+
+  Future<void> _loadCards() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_storageKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _cards = decoded
+            .map((item) => CollectXCard.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Keep the app usable if stored data is damaged or unavailable.
+      _cards = [];
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _saveCards() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _storageKey,
+      jsonEncode(_cards.map((card) => card.toJson()).toList()),
+    );
+  }
+
+  Future<void> _addCard() async {
+    final card = await showDialog<CollectXCard>(
+      context: context,
+      builder: (_) => const _AddCardDialog(),
+    );
+    if (card == null) return;
+    setState(() => _cards = [..._cards, card]);
+    await _saveCards();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${card.name} added to your collection')),
+      );
+    }
+  }
+
+  Future<void> _removeCard(int index) async {
+    final removed = _cards[index];
+    setState(() => _cards = [..._cards]..removeAt(index));
+    await _saveCards();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${removed.name} removed')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard),
+      _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
+      const _InfoTab(
+        icon: Icons.center_focus_strong,
+        title: 'Card scanner',
+        description:
+            'Card scanning is not connected yet. Your collection stays safe while this feature is being built.',
+      ),
+      const _InfoTab(
+        icon: Icons.person_outline,
+        title: 'Your profile',
+        description: 'Your CollectX profile and account settings will appear here.',
+      ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(child: IndexedStack(index: _selectedIndex, children: pages)),
+      floatingActionButton: _selectedIndex == 1
+          ? FloatingActionButton(
+              onPressed: _addCard,
+              backgroundColor: CollectXColors.purple,
+              foregroundColor: Colors.white,
+              child: const Icon(Icons.add),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        backgroundColor: CollectXColors.anthracite,
+        indicatorColor: CollectXColors.purple.withValues(alpha: 0.22),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Collection'),
+          NavigationDestination(icon: Icon(Icons.center_focus_weak), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeTab extends StatelessWidget {
+  const _HomeTab({required this.cards, required this.isLoading, required this.onAdd});
+  final List<CollectXCard> cards;
+  final bool isLoading;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
+        children: [
+          const _TopBar(),
+          const SizedBox(height: 34),
+          const Text(
+            'YOUR COLLECTION.\nYOUR LEGACY.',
+            style: TextStyle(
+              color: CollectXColors.white,
+              fontSize: 27,
+              height: 1.18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text('Every card has a story. Keep yours together.',
+              style: TextStyle(color: CollectXColors.muted, fontSize: 14)),
+          const SizedBox(height: 26),
+          _VaultCard(cardCount: cards.fold<int>(0, (sum, card) => sum + card.quantity), onAdd: onAdd),
+          const SizedBox(height: 28),
+          const _SectionHeading(title: 'YOUR UNIVERSE', action: 'Explore'),
+          const SizedBox(height: 14),
+          const Row(children: [
+            Expanded(child: _GameTile(name: 'Pokémon', detail: 'Start a collection', symbol: 'P', accent: CollectXColors.gold)),
+            SizedBox(width: 12),
+            Expanded(child: _GameTile(name: 'One Piece', detail: 'Start a collection', symbol: '海', accent: CollectXColors.cyan)),
+          ]),
+          const SizedBox(height: 12),
+          const Row(children: [
+            Expanded(child: _GameTile(name: 'Yu-Gi-Oh!', detail: 'Coming to your vault', symbol: '遊', accent: CollectXColors.purple)),
+            SizedBox(width: 12),
+            Expanded(child: _GameTile(name: 'Magic', detail: 'Coming to your vault', symbol: 'M', accent: CollectXColors.gold)),
+          ]),
+          const SizedBox(height: 28),
+          const _SectionHeading(title: 'QUICK ACCESS', action: ''),
+          const SizedBox(height: 14),
+          const _QuickAction(icon: Icons.collections_bookmark_outlined, title: 'Digital binders', subtitle: 'Organise cards your way'),
+          const _QuickAction(icon: Icons.center_focus_strong, title: 'Card scanner', subtitle: 'Identification is not connected yet'),
+          const _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Coming soon'),
+          if (isLoading) const LinearProgressIndicator(),
+        ],
+      );
+}
+
+class _CollectionTab extends StatelessWidget {
+  const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove});
+  final List<CollectXCard> cards;
+  final bool isLoading;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
+        children: [
+          const Text('MY COLLECTION', style: TextStyle(fontSize: 12, letterSpacing: 2, color: CollectXColors.cyan, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Text('${cards.length} unique entries', style: const TextStyle(color: CollectXColors.muted)),
+          const SizedBox(height: 22),
+          if (isLoading) const Center(child: CircularProgressIndicator())
+          else if (cards.isEmpty)
+            const _EmptyCollection()
+          else
+            ...cards.asMap().entries.map((entry) {
+              final index = entry.key;
+              final card = entry.value;
+              return Card(
+                color: CollectXColors.anthracite,
+                child: ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0x332D9FFF), child: Icon(Icons.style_outlined, color: CollectXColors.cyan)),
+                  title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}'),
+                  trailing: IconButton(
+                    tooltip: 'Remove card',
+                    onPressed: () => onRemove(index),
+                    icon: const Icon(Icons.delete_outline, color: CollectXColors.muted),
+                  ),
                 ),
+              );
+            }),
+        ],
+      );
+}
+
+class _EmptyCollection extends StatelessWidget {
+  const _EmptyCollection();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(color: CollectXColors.anthracite, borderRadius: BorderRadius.circular(18)),
+        child: const Column(children: [
+          Icon(Icons.style_outlined, size: 38, color: CollectXColors.cyan),
+          SizedBox(height: 12),
+          Text('Your vault is waiting', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+          SizedBox(height: 6),
+          Text('Add a card to start building your collection.', textAlign: TextAlign.center, style: TextStyle(color: CollectXColors.muted)),
+        ]),
+      );
+}
+
+class _AddCardDialog extends StatefulWidget {
+  const _AddCardDialog();
+
+  @override
+  State<_AddCardDialog> createState() => _AddCardDialogState();
+}
+
+class _AddCardDialogState extends State<_AddCardDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _set = TextEditingController();
+  final _number = TextEditingController();
+  final _quantity = TextEditingController(text: '1');
+  String _game = 'Pokémon';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _set.dispose();
+    _number.dispose();
+    _quantity.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: CollectXColors.anthracite,
+        title: const Text('Add a card'),
+        content: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                value: _game,
+                decoration: const InputDecoration(labelText: 'Trading card game'),
+                items: const ['Pokémon', 'One Piece', 'Yu-Gi-Oh!', 'Magic']
+                    .map((game) => DropdownMenuItem(value: game, child: Text(game)))
+                    .toList(),
+                onChanged: (value) => setState(() => _game = value ?? _game),
               ),
-            ],
+              TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Card name'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a card name' : null),
+              TextFormField(controller: _set, decoration: const InputDecoration(labelText: 'Set (optional)')),
+              TextFormField(controller: _number, decoration: const InputDecoration(labelText: 'Card number (optional)')),
+              TextFormField(controller: _quantity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity'), validator: (value) {
+                final quantity = int.tryParse(value ?? '');
+                return quantity == null || quantity < 1 ? 'Enter a quantity of at least 1' : null;
+              }),
+            ]),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: CollectXColors.anthracite,
-          indicatorColor: CollectXColors.purple.withValues(alpha: 0.22),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Collection'),
-            NavigationDestination(icon: Icon(Icons.center_focus_weak), label: 'Scan'),
-            NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
-          ],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (!_formKey.currentState!.validate()) return;
+              Navigator.pop(context, CollectXCard(
+                name: _name.text.trim(),
+                game: _game,
+                setName: _set.text.trim(),
+                number: _number.text.trim(),
+                quantity: int.parse(_quantity.text),
+              ));
+            },
+            child: const Text('Add card'),
+          ),
+        ],
+      );
+}
+
+class _InfoTab extends StatelessWidget {
+  const _InfoTab({required this.icon, required this.title, required this.description});
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 54, color: CollectXColors.cyan),
+            const SizedBox(height: 18),
+            Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text(description, textAlign: TextAlign.center, style: const TextStyle(color: CollectXColors.muted, height: 1.5)),
+          ]),
         ),
       );
 }
@@ -107,62 +386,55 @@ class _TopBar extends StatelessWidget {
   const _TopBar();
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
-            gradient: const LinearGradient(colors: [CollectXColors.purple, CollectXColors.cyan]),
-          ),
-          child: const Icon(Icons.close_rounded, color: CollectXColors.midnight, size: 29),
-        ),
-        const SizedBox(width: 12),
-        const Text('COLLECT', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 17)),
-        const Text('X', style: TextStyle(color: CollectXColors.cyan, fontWeight: FontWeight.w900, fontSize: 19)),
-        const Spacer(),
-        IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded, color: CollectXColors.white)),
-        const CircleAvatar(radius: 17, backgroundColor: CollectXColors.anthracite, child: Icon(Icons.person_outline, size: 19, color: CollectXColors.cyan)),
+  Widget build(BuildContext context) => const Row(children: [
+        _BrandMark(),
+        SizedBox(width: 12),
+        Text('COLLECT', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 17)),
+        Text('X', style: TextStyle(color: CollectXColors.cyan, fontWeight: FontWeight.w900, fontSize: 19)),
+        Spacer(),
+        CircleAvatar(radius: 17, backgroundColor: CollectXColors.anthracite, child: Icon(Icons.person_outline, size: 19, color: CollectXColors.cyan)),
       ]);
 }
 
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), gradient: const LinearGradient(colors: [CollectXColors.purple, CollectXColors.cyan])),
+        child: const Icon(Icons.close_rounded, color: CollectXColors.midnight, size: 29),
+      );
+}
+
 class _VaultCard extends StatelessWidget {
-  const _VaultCard();
+  const _VaultCard({required this.cardCount, required this.onAdd});
+  final int cardCount;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(21),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF28203D), CollectXColors.anthracite, Color(0xFF10252D)],
-          ),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF28203D), CollectXColors.anthracite, Color(0xFF10252D)]),
           border: Border.all(color: CollectXColors.purple.withValues(alpha: 0.35)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            Icon(Icons.auto_awesome, color: CollectXColors.gold, size: 17),
-            SizedBox(width: 8),
-            Text('YOUR VAULT', style: TextStyle(color: CollectXColors.muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
+          const Row(children: [Icon(Icons.auto_awesome, color: CollectXColors.gold, size: 17), SizedBox(width: 8), Text('YOUR VAULT', style: TextStyle(color: CollectXColors.muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.w700))]),
           const SizedBox(height: 18),
-          const Text('Ready for your first card?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+          Text(cardCount == 0 ? 'Ready for your first card?' : '$cardCount cards in your vault', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
           const SizedBox(height: 7),
           const Text('Build a collection that is truly yours.', style: TextStyle(color: CollectXColors.muted, fontSize: 13)),
           const SizedBox(height: 20),
           SizedBox(
             height: 46,
             child: FilledButton.icon(
-              onPressed: () {},
+              onPressed: onAdd,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add your first card'),
-              style: FilledButton.styleFrom(
-                backgroundColor: CollectXColors.purple,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-              ),
+              label: const Text('Add a card'),
+              style: FilledButton.styleFrom(backgroundColor: CollectXColors.purple, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
             ),
           ),
         ]),
@@ -192,11 +464,7 @@ class _GameTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: CollectXColors.anthracite,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: accent.withValues(alpha: 0.22)),
-        ),
+        decoration: BoxDecoration(color: CollectXColors.anthracite, borderRadius: BorderRadius.circular(17), border: Border.all(color: accent.withValues(alpha: 0.22))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(symbol, style: TextStyle(color: accent, fontSize: 27, fontWeight: FontWeight.w900)),
           const SizedBox(height: 13),
