@@ -62,20 +62,20 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
   }
 
   Future<void> _createBinder() async {
-    final controller = TextEditingController();
+    var enteredName = '';
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: CollectXColors.anthracite,
         title: const Text('Create a binder'),
         content: TextField(
-          controller: controller,
           autofocus: true,
           maxLength: 40,
           decoration: const InputDecoration(
             labelText: 'Binder name',
             hintText: 'e.g. Favourite Pokémon',
           ),
+          onChanged: (value) => enteredName = value,
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
@@ -84,16 +84,12 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, enteredName.trim()),
             child: const Text('Create'),
           ),
         ],
       ),
     );
-    // Wait for the dialog's reverse transition to detach its TextField.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    // Wait for the dialog's reverse transition to detach its TextField.
-    Future<void>.delayed(const Duration(milliseconds: 300), controller.dispose);
     if (name == null || name.trim().isEmpty) return;
     setState(() {
       _binders = [
@@ -109,26 +105,26 @@ class _CollectXBinderPageState extends State<CollectXBinderPage> {
   }
 
   Future<void> _renameBinder(_Binder binder) async {
-    final controller = TextEditingController(text: binder.name);
+    var enteredName = binder.name;
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: CollectXColors.anthracite,
         title: const Text('Rename binder'),
         content: TextField(
-          controller: controller,
+          controller: TextEditingController(text: binder.name),
           autofocus: true,
           maxLength: 40,
           decoration: const InputDecoration(labelText: 'Binder name'),
+          onChanged: (value) => enteredName = value,
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save')),
+          FilledButton(onPressed: () => Navigator.pop(context, enteredName.trim()), child: const Text('Save')),
         ],
       ),
     );
-    controller.dispose();
     if (name == null || name.trim().isEmpty) return;
     setState(() {
       final index = _binders.indexWhere((item) => item.id == binder.id);
