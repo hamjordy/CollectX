@@ -13,7 +13,7 @@ class CollectXWishlistCloudSync {
     required Map<String, String> deletedIds,
   }) async {
     final user = _client.auth.currentUser;
-    if (user == null) return localItems;
+    if (user == null) throw StateError('Sign in to sync your wishlist.');
 
     final initialRows = await _client
         .from('wishlist_items')
