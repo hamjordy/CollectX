@@ -33,7 +33,7 @@ class CollectionCloudSync {
 
     final remoteRows = await _client
         .from('collection_cards')
-        .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity,metadata')
+        .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity,metadata,updated_at')
         .eq('user_id', user.id)
         .eq('collection_id', collectionId);
 
@@ -62,7 +62,9 @@ class CollectionCloudSync {
       );
       final remote = byIdentity[identity];
       final quantity = (card['quantity'] as num?)?.toInt() ?? 1;
+      final localUpdatedAt = DateTime.tryParse(card['updatedAt']?.toString() ?? '');
       final metadata = <String, dynamic>{
+        '_clientUpdatedAt': (localUpdatedAt ?? DateTime.now().toUtc()).toUtc().toIso8601String(),
         'rarity': card['rarity'] ?? '',
         'condition': card['condition'] ?? 'Near Mint',
         'purchasePrice': card['purchasePrice'] ?? 0,
@@ -101,13 +103,24 @@ class CollectionCloudSync {
         final remoteMetadata = remote['metadata'] is Map
             ? Map<String, dynamic>.from(remote['metadata'] as Map)
             : <String, dynamic>{};
+        final remoteUpdatedAt =
+            DateTime.tryParse(remoteMetadata['_clientUpdatedAt']?.toString() ?? '');
+        final localTimestamp = DateTime.parse(metadata['_clientUpdatedAt'] as String);
+        // Keep the newest device edit. A legacy cloud row without a client
+        // timestamp accepts local metadata once; later stale devices cannot
+        // replace it simply by syncing again.
+        final localIsNewer = remoteUpdatedAt == null ||
+            localTimestamp.isAfter(remoteUpdatedAt);
+        final mergedMetadata = localIsNewer
+            ? {...remoteMetadata, ...metadata}
+            : remoteMetadata;
         await _client.from('collection_cards').update({
           ...values,
           'quantity': mergedQuantity,
-          'metadata': {...remoteMetadata, ...metadata},
+          'metadata': mergedMetadata,
         }).eq('id', remote['id']);
         remote['quantity'] = mergedQuantity;
-        remote['metadata'] = {...remoteMetadata, ...metadata};
+        remote['metadata'] = mergedMetadata;
       }
     }
 
@@ -136,6 +149,7 @@ class CollectionCloudSync {
         'marketValue': metadata['marketValue'] ?? 0,
         'notes': metadata['notes'] ?? '',
         'storageLocation': metadata['storageLocation'] ?? '',
+        'updatedAt': metadata['_clientUpdatedAt'] ?? '',
       };
     }).toList();
   }
