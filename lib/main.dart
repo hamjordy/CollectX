@@ -389,7 +389,14 @@ class CollectionHomePage extends StatefulWidget {
 
 class _CollectionHomePageState extends State<CollectionHomePage> {
   static const _storageKey = 'collectx.cards.v1';
+  static const _collectionsKey = 'collectx.collections.v1';
+  static const _activeCollectionKey = 'collectx.collections.active.v1';
   int _selectedIndex = 0;
+  List<Map<String, String>> _collections = [{'id': 'default', 'name': 'My Collection'}];
+  String _activeCollectionId = 'default';
+  String get _activeCardsKey => _activeCollectionId == 'default'
+      ? _storageKey
+      : 'collectx.cards.v1.collection.$_activeCollectionId';
   List<CollectXCard> _cards = [];
   bool _isLoading = true;
 
@@ -402,7 +409,19 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   Future<void> _loadCards() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final raw = preferences.getString(_storageKey);
+      final savedCollections = preferences.getString(_collectionsKey);
+      if (savedCollections != null) {
+        final decodedCollections = jsonDecode(savedCollections) as List<dynamic>;
+        final restored = decodedCollections.whereType<Map>().map((item) => {
+          'id': item['id'].toString(), 'name': item['name'].toString(),
+        }).toList();
+        if (restored.isNotEmpty) _collections = restored;
+      }
+      _activeCollectionId = preferences.getString(_activeCollectionKey) ?? 'default';
+      if (!_collections.any((item) => item['id'] == _activeCollectionId)) {
+        _activeCollectionId = _collections.first['id']!;
+      }
+      final raw = preferences.getString(_activeCardsKey);
       if (raw != null) {
         final decoded = jsonDecode(raw) as List<dynamic>;
         _cards = decoded
@@ -415,6 +434,58 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     }
     if (mounted) setState(() => _isLoading = false);
     if (widget.authEnabled) await _syncCloud(showFeedback: false);
+  }
+
+  Future<void> _saveCollectionIndex() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_collectionsKey, jsonEncode(_collections));
+    await preferences.setString(_activeCollectionKey, _activeCollectionId);
+  }
+
+  Future<void> _selectCollection(String id) async {
+    if (id == _activeCollectionId) return;
+    await _saveCards();
+    setState(() { _activeCollectionId = id; _isLoading = true; _cards = []; });
+    final preferences = await SharedPreferences.getInstance();
+    try {
+      final raw = preferences.getString(_activeCardsKey);
+      final decoded = raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
+      _cards = decoded.map((item) => CollectXCard.fromJson(item as Map<String, dynamic>)).toList();
+    } catch (_) {
+      _cards = [];
+    }
+    await _saveCollectionIndex();
+    if (mounted) setState(() => _isLoading = false);
+    // Remote collection separation will be enabled after collection_id migration.
+  }
+
+  Future<void> _createCollection() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Create collection'),
+        content: TextField(controller: controller, autofocus: true, maxLength: 40,
+          decoration: const InputDecoration(labelText: 'Collection name', hintText: 'e.g. One Piece')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Create')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    await _saveCards();
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    setState(() {
+      _collections = [..._collections, {'id': id, 'name': name}];
+      _activeCollectionId = id;
+      _cards = [];
+      _isLoading = false;
+    });
+    await _saveCollectionIndex();
+    await _saveCards();
   }
 
   Future<void> _syncCloud({bool showFeedback = true}) async {
@@ -445,7 +516,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   Future<void> _saveCards() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
-      _storageKey,
+      _activeCardsKey,
       jsonEncode(_cards.map((card) => card.toJson()).toList()),
     );
   }
@@ -612,7 +683,11 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   Widget build(BuildContext context) {
     final pages = [
       _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard, onWishlist: _openWishlist),
-      _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard, onEdit: _editCard),
+      _CollectionTab(
+        cards: _cards, isLoading: _isLoading, onRemove: _removeCard, onEdit: _editCard,
+        collections: _collections, activeCollectionId: _activeCollectionId,
+        onSelectCollection: _selectCollection, onCreateCollection: _createCollection,
+      ),
       const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
       CollectXBinderPage(cards: _cards.map((card) => card.toJson().cast<String, dynamic>()).toList()),
@@ -800,11 +875,15 @@ class _SetProgressPanel extends StatelessWidget {
 }
 
 class _CollectionTab extends StatefulWidget {
-  const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove, required this.onEdit});
+  const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove, required this.onEdit, required this.collections, required this.activeCollectionId, required this.onSelectCollection, required this.onCreateCollection});
   final List<CollectXCard> cards;
   final bool isLoading;
   final ValueChanged<int> onRemove;
   final ValueChanged<int> onEdit;
+  final List<Map<String, String>> collections;
+  final String activeCollectionId;
+  final ValueChanged<String> onSelectCollection;
+  final VoidCallback onCreateCollection;
 
   @override
   State<_CollectionTab> createState() => _CollectionTabState();
@@ -856,6 +935,19 @@ class _CollectionTabState extends State<_CollectionTab> {
         const Text('MY COLLECTION', style: TextStyle(fontSize: 12, letterSpacing: 2, color: CollectXColors.cyan, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: DropdownButtonFormField<String>(
+            value: widget.activeCollectionId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Active collection', filled: true),
+            items: widget.collections.map((item) => DropdownMenuItem(
+              value: item['id'], child: Text(item['name'] ?? 'Collection', overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: (value) { if (value != null) widget.onSelectCollection(value); },
+          )),
+          const SizedBox(width: 8),
+          IconButton.filled(onPressed: widget.onCreateCollection, icon: const Icon(Icons.add), tooltip: 'Create collection'),
+        ]),
         const SizedBox(height: 8),
         Text('${widget.cards.length} unique entries • ${widget.cards.fold<int>(0, (sum, card) => sum + card.quantity)} cards total', style: const TextStyle(color: CollectXColors.muted)),
         const SizedBox(height: 14),
