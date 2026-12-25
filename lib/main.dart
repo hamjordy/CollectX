@@ -565,7 +565,12 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
 
   Future<void> _openWishlist() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => CollectXWishlistPage(onMoveToCollection: _moveWishlistToCollection),
+      builder: (_) => CollectXWishlistPage(
+        onMoveToCollection: _moveWishlistToCollection,
+        cloudClient: Supabase.instance.client.auth.currentSession != null
+            ? Supabase.instance.client
+            : null,
+      ),
     ));
   }
 
