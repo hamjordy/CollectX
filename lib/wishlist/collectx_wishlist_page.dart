@@ -4,6 +4,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'collectx_wishlist_cloud_sync.dart';
 
 import '../theme/collectx_colors.dart';
 
@@ -18,6 +21,7 @@ class CollectXWishlistItem {
     this.priority = 'Normal',
     this.notes = '',
     this.createdAt = '',
+    this.updatedAt = '',
   });
 
   final String id;
@@ -29,6 +33,7 @@ class CollectXWishlistItem {
   final String priority;
   final String notes;
   final String createdAt;
+  final String updatedAt;
 
   Map<String, Object> toJson() => {
         'id': id,
@@ -40,6 +45,7 @@ class CollectXWishlistItem {
         'priority': priority,
         'notes': notes,
         'createdAt': createdAt,
+        'updatedAt': updatedAt,
       };
 
   factory CollectXWishlistItem.fromJson(Map<String, dynamic> json) =>
@@ -53,6 +59,7 @@ class CollectXWishlistItem {
         priority: (json['priority'] ?? 'Normal').toString(),
         notes: (json['notes'] ?? '').toString(),
         createdAt: (json['createdAt'] ?? '').toString(),
+        updatedAt: (json['updatedAt'] ?? json['createdAt'] ?? '').toString(),
       );
 }
 
@@ -60,9 +67,11 @@ class CollectXWishlistPage extends StatefulWidget {
   const CollectXWishlistPage({
     super.key,
     required this.onMoveToCollection,
+    this.cloudClient,
   });
 
   final Future<void> Function(CollectXWishlistItem item) onMoveToCollection;
+  final SupabaseClient? cloudClient;
 
   @override
   State<CollectXWishlistPage> createState() => _CollectXWishlistPageState();
@@ -70,10 +79,15 @@ class CollectXWishlistPage extends StatefulWidget {
 
 class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   static const _storageKey = 'collectx.wishlist.v1';
+  static const _deletedStorageKey = 'collectx.wishlist.deleted.v1';
 
   List<CollectXWishlistItem> _items = [];
   bool _isLoading = true;
   bool _storageError = false;
+  bool _isSyncing = false;
+  bool _cloudSynced = false;
+  String? _cloudError;
+  Map<String, String> _deletedIds = {};
   String _filter = 'All';
 
   @override
@@ -85,6 +99,15 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   Future<void> _loadItems() async {
     try {
       final preferences = await SharedPreferences.getInstance();
+      final deletedRaw = preferences.getString(_deletedStorageKey);
+      if (deletedRaw != null) {
+        final decodedDeleted = jsonDecode(deletedRaw);
+        if (decodedDeleted is Map) {
+          _deletedIds = Map<String, String>.from(decodedDeleted.map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          ));
+        }
+      }
       final raw = preferences.getString(_storageKey);
       if (raw != null) {
         final decoded = jsonDecode(raw);
@@ -101,6 +124,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
       // Preserve malformed data rather than silently replacing a user's wishlist.
       _storageError = true;
     }
+    if (!_storageError && cloudClient != null) await _syncCloud();
     if (mounted) setState(() => _isLoading = false);
   }
 
@@ -110,6 +134,33 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
       _storageKey,
       jsonEncode(_items.map((item) => item.toJson()).toList()),
     );
+    await preferences.setString(_deletedStorageKey, jsonEncode(_deletedIds));
+  }
+
+  Future<void> _persistAndSync() async {
+    await _persist();
+    await _syncCloud();
+  }
+
+  Future<void> _syncCloud() async {
+    final client = cloudClient;
+    if (client == null || _isSyncing || _storageError) return;
+    if (mounted) setState(() { _isSyncing = true; _cloudError = null; });
+    try {
+      final synced = await CollectXWishlistCloudSync(client).sync(
+        localItems: _items,
+        deletedIds: _deletedIds,
+      );
+      _items = synced;
+      _deletedIds.clear();
+      _cloudSynced = true;
+      await _persist();
+    } catch (error) {
+      _cloudError = error.toString();
+      _cloudSynced = false;
+    } finally {
+      if (mounted) setState(() => _isSyncing = false);
+    }
   }
 
   Future<void> _addItem({CollectXWishlistItem? existing}) async {
@@ -143,7 +194,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
       }
     });
     try {
-      await _persist();
+      await _persistAndSync();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(duplicateIndex >= 0 && existing == null
@@ -164,9 +215,13 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   Future<void> _removeItem(CollectXWishlistItem item) async {
     final index = _items.indexWhere((entry) => entry.id == item.id);
     if (index < 0) return;
-    setState(() => _items = [..._items]..removeAt(index));
+    final deletedAt = DateTime.now().toUtc().toIso8601String();
+    setState(() {
+      _items = [..._items]..removeAt(index);
+      _deletedIds[item.id] = deletedAt;
+    });
     try {
-      await _persist();
+      await _persistAndSync();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -177,17 +232,23 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
               if (!mounted) return;
               setState(() {
                 final restored = [..._items];
-                restored.insert(index.clamp(0, restored.length).toInt(), item);
+                restored.insert(index.clamp(0, restored.length).toInt(), item.copyWith(
+                  updatedAt: DateTime.now().toUtc().toIso8601String(),
+                ));
                 _items = restored;
+                _deletedIds.remove(item.id);
               });
-              await _persist();
+              await _persistAndSync();
             },
           ),
         ),
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _items = [..._items]..insert(index, item));
+      setState(() {
+        _items = [..._items]..insert(index, item);
+        _deletedIds.remove(item.id);
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not remove wishlist entry: $error')),
       );
@@ -218,8 +279,11 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
     try {
       await widget.onMoveToCollection(item);
       if (!mounted) return;
-      setState(() => _items = [..._items]..removeWhere((entry) => entry.id == item.id));
-      await _persist();
+      setState(() {
+        _items = [..._items]..removeWhere((entry) => entry.id == item.id);
+        _deletedIds[item.id] = DateTime.now().toUtc().toIso8601String();
+      });
+      await _persistAndSync();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${item.name} moved to your collection')),
@@ -295,6 +359,22 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
                               const SizedBox(height: 3),
                               const Text('Keep track of cards you want to collect.',
                                   style: TextStyle(color: CollectXColors.muted, fontSize: 11)),
+                              const SizedBox(height: 5),
+                              Text(
+                                cloudClient == null
+                                    ? 'Device-only wishlist'
+                                    : _isSyncing
+                                        ? 'Syncing your wishlist…'
+                                        : _cloudSynced
+                                            ? 'Cloud sync is up to date'
+                                            : _cloudError != null
+                                                ? 'Cloud sync unavailable · saved on device'
+                                                : 'Cloud sync ready',
+                                style: TextStyle(
+                                  color: _cloudError != null ? const Color(0xFFFFB86B) : CollectXColors.muted,
+                                  fontSize: 10,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -450,6 +530,7 @@ extension on CollectXWishlistItem {
         priority: priority,
         notes: notes,
         createdAt: createdAt,
+        updatedAt: updatedAt,
       );
 }
 
@@ -571,6 +652,7 @@ class _WishlistItemDialogState extends State<_WishlistItemDialog> {
                   priority: _priority,
                   notes: _notes.text.trim(),
                   createdAt: item?.createdAt ?? DateTime.now().toUtc().toIso8601String(),
+                  updatedAt: DateTime.now().toUtc().toIso8601String(),
                 ),
               );
             },
