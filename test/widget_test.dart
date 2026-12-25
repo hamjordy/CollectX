@@ -216,6 +216,32 @@ void main() {
     expect(find.text('+€2.50'), findsOneWidget);
   });
 
+  testWidgets('collection filters cards by condition', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.tap(find.text('Add a card'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Pikachu');
+    await tester.tap(find.text('Add card'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Collection').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Pikachu'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Played').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No matching cards'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Near Mint').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Pikachu'), findsOneWidget);
+  });
+
   testWidgets('user can add a card to the collection', (tester) async {
     await launchCollectX(tester);
 
