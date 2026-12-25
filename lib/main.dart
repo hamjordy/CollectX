@@ -468,6 +468,15 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     }
   }
 
+  Future<void> _editCard(int index) async {
+    final updated = await showDialog<CollectXCard>(context: context, builder: (_) => _AddCardDialog(initialCard: _cards[index]));
+    if (updated == null) return;
+    setState(() => _cards = [..._cards]..[index] = updated);
+    await _saveCards();
+    await _syncCloud(showFeedback: false);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${updated.name} updated')));
+  }
+
   Future<void> _removeCard(int index) async {
     final removed = _cards[index];
     setState(() => _cards = [..._cards]..removeAt(index));
@@ -483,7 +492,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   Widget build(BuildContext context) {
     final pages = [
       _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard),
-      _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard),
+      _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard, onEdit: _editCard),
       const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
       CollectXBinderPage(cards: _cards.map((card) => card.toJson().cast<String, dynamic>()).toList()),
@@ -576,10 +585,11 @@ class _HomeTab extends StatelessWidget {
 }
 
 class _CollectionTab extends StatefulWidget {
-  const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove});
+  const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove, required this.onEdit});
   final List<CollectXCard> cards;
   final bool isLoading;
   final ValueChanged<int> onRemove;
+  final ValueChanged<int> onEdit;
 
   @override
   State<_CollectionTab> createState() => _CollectionTabState();
@@ -688,12 +698,17 @@ class _CollectionTabState extends State<_CollectionTab> {
               child: ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0x332D9FFF), child: Icon(Icons.style_outlined, color: CollectXColors.cyan)),
                 title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}'),
-                trailing: IconButton(
-                  tooltip: 'Remove card',
-                  onPressed: () => widget.onRemove(entry.key),
-                  icon: const Icon(Icons.delete_outline, color: CollectXColors.muted),
-                ),
+                subtitle: Text([
+                  '${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}',
+                  'Condition: ${card.condition}',
+                  if (card.purchasePrice > 0) 'Paid: €${card.purchasePrice.toStringAsFixed(2)}',
+                  if (card.storageLocation.isNotEmpty) 'Stored: ${card.storageLocation}',
+                ].join('  •  '), maxLines: 3, overflow: TextOverflow.ellipsis),
+                onTap: () => widget.onEdit(entry.key),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(tooltip: 'Edit card details', onPressed: () => widget.onEdit(entry.key), icon: const Icon(Icons.edit_outlined, color: CollectXColors.cyan)),
+                  IconButton(tooltip: 'Remove card', onPressed: () => widget.onRemove(entry.key), icon: const Icon(Icons.delete_outline, color: CollectXColors.muted)),
+                ]),
               ),
             );
           }),
@@ -720,7 +735,8 @@ class _EmptyCollection extends StatelessWidget {
 }
 
 class _AddCardDialog extends StatefulWidget {
-  const _AddCardDialog();
+  const _AddCardDialog({this.initialCard});
+  final CollectXCard? initialCard;
 
   @override
   State<_AddCardDialog> createState() => _AddCardDialogState();
@@ -728,15 +744,23 @@ class _AddCardDialog extends StatefulWidget {
 
 class _AddCardDialogState extends State<_AddCardDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _set = TextEditingController();
-  final _number = TextEditingController();
-  final _quantity = TextEditingController(text: '1');
-  final _purchasePrice = TextEditingController();
-  final _notes = TextEditingController();
-  final _storageLocation = TextEditingController();
-  String _condition = 'Near Mint';
-  String _game = 'Pokémon';
+  late final TextEditingController _name, _set, _number, _quantity, _purchasePrice, _notes, _storageLocation;
+  late String _condition, _game;
+
+  @override
+  void initState() {
+    super.initState();
+    final card = widget.initialCard;
+    _name = TextEditingController(text: card?.name ?? '');
+    _set = TextEditingController(text: card?.setName ?? '');
+    _number = TextEditingController(text: card?.number ?? '');
+    _quantity = TextEditingController(text: (card?.quantity ?? 1).toString());
+    _purchasePrice = TextEditingController(text: card != null && card.purchasePrice > 0 ? card.purchasePrice.toString() : '');
+    _notes = TextEditingController(text: card?.notes ?? '');
+    _storageLocation = TextEditingController(text: card?.storageLocation ?? '');
+    _condition = card?.condition ?? 'Near Mint';
+    _game = card?.game ?? 'Pokémon';
+  }
 
   @override
   void dispose() {
@@ -753,7 +777,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: CollectXColors.anthracite,
-        title: const Text('Add a card'),
+        title: Text(widget.initialCard == null ? 'Add a card' : 'Edit card details'),
         content: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -800,19 +824,16 @@ class _AddCardDialogState extends State<_AddCardDialog> {
           FilledButton(
             onPressed: () {
               if (!_formKey.currentState!.validate()) return;
+              final original = widget.initialCard;
               Navigator.pop(context, CollectXCard(
-                name: _name.text.trim(),
-                game: _game,
-                setName: _set.text.trim(),
-                number: _number.text.trim(),
-                quantity: int.parse(_quantity.text),
-                condition: _condition,
+                name: _name.text.trim(), game: _game, setName: _set.text.trim(), number: _number.text.trim(),
+                quantity: int.parse(_quantity.text), cardId: original?.cardId ?? '', language: original?.language ?? '',
+                rarity: original?.rarity ?? '', variant: original?.variant ?? '', condition: _condition,
                 purchasePrice: _purchasePrice.text.trim().isEmpty ? 0 : double.parse(_purchasePrice.text.replaceAll(',', '.')),
-                notes: _notes.text.trim(),
-                storageLocation: _storageLocation.text.trim(),
+                notes: _notes.text.trim(), storageLocation: _storageLocation.text.trim(),
               ));
             },
-            child: const Text('Add card'),
+            child: Text(widget.initialCard == null ? 'Add card' : 'Save changes'),
           ),
         ],
       );
