@@ -184,14 +184,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Pikachu');
     await tester.enterText(find.byType(TextFormField).at(4), '2.50');
-    await tester.enterText(find.byType(TextFormField).at(5), 'Binder A / Page 2');
-    await tester.enterText(find.byType(TextFormField).at(6), 'First edition copy');
+    await tester.enterText(find.byType(TextFormField).at(5), '5.00');
+    await tester.enterText(find.byType(TextFormField).at(6), 'Binder A / Page 2');
+    await tester.enterText(find.byType(TextFormField).at(7), 'First edition copy');
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Collection').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Paid: €2.50'), findsOneWidget);
+    expect(find.textContaining('Paid: €2.50 each'), findsOneWidget);
+    expect(find.textContaining('Market estimate: €5.00 each'), findsOneWidget);
     expect(find.textContaining('Stored: Binder A / Page 2'), findsOneWidget);
     expect(find.textContaining('Note: First edition copy'), findsOneWidget);
 
@@ -206,6 +208,12 @@ void main() {
     expect(find.textContaining('Note: Updated collector note'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('collectx.cards.v1'), contains('Updated collector note'));
+    expect(prefs.getString('collectx.cards.v1'), contains('"marketValue":5.0'));
+
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(find.text('€5.00'), findsOneWidget);
+    expect(find.text('+€2.50'), findsOneWidget);
   });
 
   testWidgets('user can add a card to the collection', (tester) async {
