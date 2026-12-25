@@ -101,7 +101,9 @@ void main() {
 
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    final gameDropdown = find.byType(DropdownButton<String>).first;
+    await tester.ensureVisible(gameDropdown);
+    await tester.tap(gameDropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('One Piece').last);
     await tester.pumpAndSettle();
@@ -110,7 +112,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'OP05-119');
     await tester.enterText(find.byType(TextFormField).at(3), '42.50');
     await tester.enterText(find.byType(TextFormField).at(4), 'Secret rare');
-    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    final priorityDropdown = find.byType(DropdownButton<String>).at(1);
+    await tester.ensureVisible(priorityDropdown);
+    await tester.tap(priorityDropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('High').last);
     await tester.pumpAndSettle();
