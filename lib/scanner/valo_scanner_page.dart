@@ -29,6 +29,9 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
   final _picker = ImagePicker();
   String _game = 'pokemon';
   XFile? _photo;
+  List<XFile> _photos = [];
+  List<List<Map<String, dynamic>>> _batchResults = [];
+  int _scannedCount = 0;
   List<Map<String, dynamic>> _candidates = [];
   String? _status;
   String? _finishConfidence;
@@ -54,66 +57,106 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
       _candidates = [];
       _status = null;
       _photo = null;
+      _photos = [];
+      _batchResults = [];
     });
     try {
-      final picked = await _picker.pickImage(
-        source: source,
-        imageQuality: 92,
-        maxWidth: 2400,
-        maxHeight: 2400,
-      );
-      if (picked == null || !mounted) return;
-      setState(() => _photo = picked);
+      if (source == ImageSource.gallery) {
+        final picked = await _picker.pickMultiImage(
+          imageQuality: 92,
+          maxWidth: 2400,
+          maxHeight: 2400,
+          limit: 30,
+        );
+        if (picked.isEmpty || !mounted) return;
+        setState(() {
+          _photos = picked;
+          _photo = picked.first;
+          _batchResults = [];
+          _scannedCount = 0;
+        });
+      } else {
+        final picked = await _picker.pickImage(
+          source: source,
+          imageQuality: 92,
+          maxWidth: 2400,
+          maxHeight: 2400,
+        );
+        if (picked == null || !mounted) return;
+        setState(() {
+          _photo = picked;
+          _photos = [picked];
+          _batchResults = [];
+          _scannedCount = 0;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Photo could not be opened. Check camera/photo permissions and try again.');
     }
   }
 
   Future<void> _scan() async {
-    final photo = _photo;
-    if (photo == null || _busy) return;
+    final photos = _photos.isNotEmpty ? List<XFile>.from(_photos) : (_photo == null ? <XFile>[] : <XFile>[_photo!]);
+    if (photos.isEmpty || _busy) return;
     setState(() {
       _busy = true;
       _error = null;
+      _batchResults = [];
+      _scannedCount = 0;
       _candidates = [];
       _status = null;
     });
+    final results = <List<Map<String, dynamic>>>[];
+    var failed = 0;
     try {
       final uri = Uri.parse('$_supabaseUrl/functions/v1/valo-scan');
-      final request = http.MultipartRequest('POST', uri)
-        ..headers['apikey'] = _supabaseAnonKey
-        ..headers['Authorization'] = 'Bearer $_supabaseAnonKey'
-        ..fields['game'] = _game
-        ..files.add(await http.MultipartFile.fromPath('image', photo.path));
-      final streamed = await request.send().timeout(const Duration(seconds: 45));
-      final response = await http.Response.fromStream(streamed);
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) {
-        throw const FormatException('Unexpected scanner response');
+      for (final photo in photos) {
+        try {
+          final request = http.MultipartRequest('POST', uri)
+            ..headers['apikey'] = _supabaseAnonKey
+            ..headers['Authorization'] = 'Bearer $_supabaseAnonKey'
+            ..fields['game'] = _game
+            ..files.add(await http.MultipartFile.fromPath('image', photo.path));
+          final streamed = await request.send().timeout(const Duration(seconds: 45));
+          final response = await http.Response.fromStream(streamed);
+          final decoded = jsonDecode(response.body);
+          if (decoded is! Map<String, dynamic>) throw const FormatException('Unexpected scanner response');
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            final code = decoded['error']?.toString() ?? 'scanner_error';
+            throw Exception(_friendlyError(code, response.statusCode));
+          }
+          final result = decoded['result'];
+          if (result is! Map<String, dynamic>) throw const FormatException('Scanner response did not contain a result');
+          final rawCandidates = result['candidates'];
+          final candidates = rawCandidates is List
+              ? rawCandidates.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+              : <Map<String, dynamic>>[];
+          results.add(candidates);
+        } catch (_) {
+          failed++;
+          results.add([]);
+        }
+        if (!mounted) return;
+        setState(() {
+          _batchResults = List<List<Map<String, dynamic>>>.from(results);
+          _scannedCount = results.length;
+          _candidates = results.expand((group) => group).toList();
+        });
       }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        final code = decoded['error']?.toString() ?? 'scanner_error';
-        throw Exception(_friendlyError(code, response.statusCode));
-      }
-      final result = decoded['result'];
-      if (result is! Map<String, dynamic>) {
-        throw const FormatException('Scanner response did not contain a result');
-      }
-      final rawCandidates = result['candidates'];
-      final candidates = rawCandidates is List
-          ? rawCandidates.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
-          : <Map<String, dynamic>>[];
       if (!mounted) return;
+      final matched = results.where((group) => group.isNotEmpty).length;
       setState(() {
-        _status = result['status']?.toString() ?? 'unknown';
-        _finishConfidence = result['finish_confidence']?.toString();
-        _candidates = candidates;
+        _status = matched == 0 ? 'no_match' : 'matched';
+        _error = failed == photos.length
+            ? 'None of the selected photos could be scanned. Check your connection and try again.'
+            : failed > 0
+                ? '$failed photo(s) could not be scanned. The other results are ready to review.'
+                : matched < photos.length
+                    ? 'No match was found for ${photos.length - matched} photo(s). You can still review the recognised cards.'
+                    : null;
       });
-      if (_status == 'no_match' || candidates.isEmpty) {
-        setState(() => _error = 'No card was recognised. Try a sharper photo with less glare, or choose another game.');
-      }
     } on SocketException {
-      if (mounted) setState(() => _error = 'No internet connection. Your photo has not been added.');
+      if (mounted) setState(() => _error = 'No internet connection. Your photos have not been added.');
     } on FormatException {
       if (mounted) setState(() => _error = 'The scanner returned an unreadable response. Please try again.');
     } on Exception catch (e) {
@@ -137,15 +180,21 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     return 'Scanner request failed (HTTP $status: $code).';
   }
 
-  void _confirm(Map<String, dynamic> candidate) {
+  void _confirm(Map<String, dynamic> candidate, int groupIndex) {
     final card = candidate['card'];
     if (card is! Map) return;
     widget.onCardConfirmed(Map<String, dynamic>.from(card));
     setState(() {
-      _photo = null;
-      _candidates = [];
-      _status = null;
-      _finishConfidence = null;
+      if (groupIndex >= 0 && groupIndex < _batchResults.length) {
+        _batchResults[groupIndex] = [];
+        _candidates = _batchResults.expand((group) => group).toList();
+      }
+      if (_batchResults.every((group) => group.isEmpty)) {
+        _photos = [];
+        _photo = null;
+        _status = null;
+        _finishConfidence = null;
+      }
     });
   }
 
@@ -185,6 +234,7 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
               Text('Use even light and avoid reflections', style: TextStyle(color: CollectXColors.muted, fontSize: 12)),
             ]),
           ),
+        if (_photos.length > 1) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${_photos.length} photos selected — batch mode', style: const TextStyle(color: CollectXColors.cyan, fontWeight: FontWeight.w700))),
         const SizedBox(height: 14),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : () => _takePhoto(ImageSource.camera), icon: const Icon(Icons.camera_alt_outlined), label: const Text('Camera'))),
@@ -193,9 +243,9 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
         ]),
         const SizedBox(height: 10),
         FilledButton.icon(
-          onPressed: _photo == null || _busy ? null : _scan,
+          onPressed: _photos.isEmpty && _photo == null || _busy ? null : _scan,
           icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
-          label: Text(_busy ? 'Recognising card…' : 'Scan with Valo.Vision'),
+          label: Text(_busy ? 'Scanning $_scannedCount / ${_photos.length}…' : _photos.length > 1 ? 'Scan ${_photos.length} photos' : 'Scan with Valo.Vision'),
         ),
         if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: Text('First scan may take up to 25 seconds. Keep CollectX open.', textAlign: TextAlign.center, style: TextStyle(color: CollectXColors.muted, fontSize: 12))),
         if (_error != null) ...[
@@ -207,7 +257,13 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
           Text(_status == 'matched' ? 'MATCH FOUND' : _status == 'ambiguous' ? 'PLEASE CONFIRM THE MATCH' : 'SCAN RESULT', style: const TextStyle(color: CollectXColors.cyan, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
           if (_finishConfidence == 'low') const Padding(padding: EdgeInsets.only(top: 8), child: Text('Check the set, card number and finish carefully. The image may match multiple printings.', style: TextStyle(color: CollectXColors.gold))),
           const SizedBox(height: 10),
-          ..._candidates.map(_candidateTile),
+          for (var i = 0; i < _batchResults.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              child: Text('PHOTO ${i + 1} — ${_batchResults[i].isEmpty ? 'NO MATCH / FAILED' : 'REVIEW MATCH'}', style: const TextStyle(color: CollectXColors.gold, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            ),
+            ..._batchResults[i].map((candidate) => _candidateTile(candidate, i)),
+          ],
         ],
         const SizedBox(height: 14),
         const Text('Similarity scores compare candidates from this scan; they are not certainty percentages. Valo.Vision does not authenticate cards or grade their condition.', style: TextStyle(color: CollectXColors.muted, fontSize: 11, height: 1.4)),
@@ -215,7 +271,7 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     );
   }
 
-  Widget _candidateTile(Map<String, dynamic> candidate) {
+  Widget _candidateTile(Map<String, dynamic> candidate, int groupIndex) {
     final card = candidate['card'];
     if (card is! Map) return const SizedBox.shrink();
     final data = Map<String, dynamic>.from(card);
@@ -240,7 +296,7 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
             Text('Language: ${data['language'] ?? 'unknown'}', style: const TextStyle(color: CollectXColors.muted, fontSize: 12)),
             Text('Similarity: ${candidate['score'] ?? '—'}', style: const TextStyle(color: CollectXColors.muted, fontSize: 11)),
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: () => _confirm(candidate), child: const Text('Confirm and add'))),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: () => _confirm(candidate, groupIndex), child: const Text('Confirm and add'))),
           ])),
         ]),
       ),
