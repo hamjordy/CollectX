@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -308,7 +310,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
                   ],
                   const SizedBox(height: 18),
                   DropdownButtonFormField<String>(
-                    value: _filter,
+                    initialValue: _filter,
                     decoration: const InputDecoration(labelText: 'Priority filter', filled: true),
                     items: const [
                       DropdownMenuItem(value: 'All', child: Text('All priorities')),
@@ -504,7 +506,7 @@ class _WishlistItemDialogState extends State<_WishlistItemDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _game,
+                  initialValue: _game,
                   decoration: const InputDecoration(labelText: 'Trading card game'),
                   items: const [
                     'Pokémon', 'One Piece', 'Yu-Gi-Oh!', 'Magic', 'Lorcana',
@@ -533,7 +535,7 @@ class _WishlistItemDialogState extends State<_WishlistItemDialog> {
                   },
                 ),
                 DropdownButtonFormField<String>(
-                  value: _priority,
+                  initialValue: _priority,
                   decoration: const InputDecoration(labelText: 'Priority'),
                   items: const ['High', 'Normal', 'Low']
                       .map((priority) => DropdownMenuItem(value: priority, child: Text(priority)))
