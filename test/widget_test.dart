@@ -28,6 +28,7 @@ void main() {
       purchasePrice: 12.5,
       notes: 'Signed by artist',
       storageLocation: 'Binder A / Page 2',
+      updatedAt: '2026-12-25T08:00:00.000Z',
     );
 
     final restored = CollectXCard.fromJson(card.toJson());
@@ -40,6 +41,7 @@ void main() {
     expect(restored.purchasePrice, 12.5);
     expect(restored.notes, 'Signed by artist');
     expect(restored.storageLocation, 'Binder A / Page 2');
+    expect(restored.updatedAt, '2026-12-25T08:00:00.000Z');
   });
 
   test('collection CSV export escapes fields and includes valuation metadata', () {
