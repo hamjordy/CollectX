@@ -254,6 +254,7 @@ class CollectXCard {
     this.variant = '',
     this.condition = 'Near Mint',
     this.purchasePrice = 0,
+    this.marketValue = 0,
     this.notes = '',
     this.storageLocation = '',
   });
@@ -269,6 +270,7 @@ class CollectXCard {
   final String variant;
   final String condition;
   final double purchasePrice;
+  final double marketValue;
   final String notes;
   final String storageLocation;
 
@@ -284,6 +286,7 @@ class CollectXCard {
         'variant': variant,
         'condition': condition,
         'purchasePrice': purchasePrice,
+        'marketValue': marketValue,
         'notes': notes,
         'storageLocation': storageLocation,
       };
@@ -300,6 +303,7 @@ class CollectXCard {
         variant: (json['variant'] as String?) ?? '',
         condition: (json['condition'] as String?) ?? 'Near Mint',
         purchasePrice: (json['purchasePrice'] as num?)?.toDouble() ?? 0,
+        marketValue: (json['marketValue'] as num?)?.toDouble() ?? 0,
         notes: (json['notes'] as String?) ?? '',
         storageLocation: (json['storageLocation'] as String?) ?? '',
       );
@@ -408,6 +412,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
           variant: existing.variant.isNotEmpty ? existing.variant : card.variant,
           condition: existing.condition,
           purchasePrice: existing.purchasePrice,
+          marketValue: existing.marketValue,
           notes: existing.notes,
           storageLocation: existing.storageLocation,
         );
@@ -539,49 +544,84 @@ class _HomeTab extends StatelessWidget {
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
-        children: [
-          const _TopBar(),
-          const SizedBox(height: 34),
-          const Text(
-            'YOUR COLLECTION.\nYOUR LEGACY.',
-            style: TextStyle(
-              color: CollectXColors.white,
-              fontSize: 27,
-              height: 1.18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text('Every card has a story. Keep yours together.',
-              style: TextStyle(color: CollectXColors.muted, fontSize: 14)),
-          const SizedBox(height: 26),
-          _VaultCard(cardCount: cards.fold<int>(0, (sum, card) => sum + card.quantity), onAdd: onAdd),
-          const SizedBox(height: 28),
-          const _SectionHeading(title: 'YOUR UNIVERSE', action: 'Explore'),
-          const SizedBox(height: 14),
-          const Row(children: [
-            Expanded(child: _GameTile(name: 'Pokémon', detail: 'Start a collection', symbol: 'P', accent: CollectXColors.gold)),
-            SizedBox(width: 12),
-            Expanded(child: _GameTile(name: 'One Piece', detail: 'Start a collection', symbol: '海', accent: CollectXColors.cyan)),
-          ]),
-          const SizedBox(height: 12),
-          const Row(children: [
-            Expanded(child: _GameTile(name: 'Yu-Gi-Oh!', detail: 'Coming to your vault', symbol: '遊', accent: CollectXColors.purple)),
-            SizedBox(width: 12),
-            Expanded(child: _GameTile(name: 'Magic', detail: 'Coming to your vault', symbol: 'M', accent: CollectXColors.gold)),
-          ]),
-          const SizedBox(height: 28),
-          const _SectionHeading(title: 'QUICK ACCESS', action: ''),
-          const SizedBox(height: 14),
-          const _QuickAction(icon: Icons.collections_bookmark_outlined, title: 'Digital binders', subtitle: 'Organise cards your way'),
-          const _QuickAction(icon: Icons.center_focus_strong, title: 'Card scanner', subtitle: 'Identification is not connected yet'),
-          const _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Coming soon'),
-          if (isLoading) const LinearProgressIndicator(),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final totalCards = cards.fold<int>(0, (sum, card) => sum + card.quantity);
+    final invested = cards.fold<double>(0, (sum, card) => sum + card.purchasePrice * card.quantity);
+    final valuedCards = cards.where((card) => card.marketValue > 0);
+    final marketValue = valuedCards.fold<double>(0, (sum, card) => sum + card.marketValue * card.quantity);
+    final valuedCost = valuedCards.fold<double>(0, (sum, card) => sum + card.purchasePrice * card.quantity);
+    final profitLoss = marketValue - valuedCost;
+    return ListView(padding: const EdgeInsets.fromLTRB(22, 18, 22, 32), children: [
+      const _TopBar(),
+      const SizedBox(height: 34),
+      const Text('YOUR COLLECTION.\nYOUR LEGACY.', style: TextStyle(color: CollectXColors.white, fontSize: 27, height: 1.18, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+      const SizedBox(height: 10),
+      const Text('Every card has a story. Keep yours together.', style: TextStyle(color: CollectXColors.muted, fontSize: 14)),
+      const SizedBox(height: 26),
+      _VaultCard(cardCount: totalCards, onAdd: onAdd),
+      const SizedBox(height: 22),
+      _PortfolioSummary(marketValue: marketValue, invested: invested, profitLoss: profitLoss, valuedCount: valuedCards.fold<int>(0, (sum, card) => sum + card.quantity)),
+      const SizedBox(height: 28),
+      const _SectionHeading(title: 'YOUR UNIVERSE', action: 'Explore'),
+      const SizedBox(height: 14),
+      const Row(children: [
+        Expanded(child: _GameTile(name: 'Pokémon', detail: 'Start a collection', symbol: 'P', accent: CollectXColors.gold)),
+        SizedBox(width: 12),
+        Expanded(child: _GameTile(name: 'One Piece', detail: 'Start a collection', symbol: '海', accent: CollectXColors.cyan)),
+      ]),
+      const SizedBox(height: 12),
+      const Row(children: [
+        Expanded(child: _GameTile(name: 'Yu-Gi-Oh!', detail: 'Coming to your vault', symbol: '遊', accent: CollectXColors.purple)),
+        SizedBox(width: 12),
+        Expanded(child: _GameTile(name: 'Magic', detail: 'Coming to your vault', symbol: 'M', accent: CollectXColors.gold)),
+      ]),
+      const SizedBox(height: 28),
+      const _SectionHeading(title: 'QUICK ACCESS', action: ''),
+      const SizedBox(height: 14),
+      const _QuickAction(icon: Icons.collections_bookmark_outlined, title: 'Digital binders', subtitle: 'Organise cards your way'),
+      const _QuickAction(icon: Icons.center_focus_strong, title: 'Card scanner', subtitle: 'Identification is not connected yet'),
+      const _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Coming soon'),
+      if (isLoading) const LinearProgressIndicator(),
+    ]);
+  }
+}
+
+class _PortfolioSummary extends StatelessWidget {
+  const _PortfolioSummary({required this.marketValue, required this.invested, required this.profitLoss, required this.valuedCount});
+  final double marketValue, invested, profitLoss;
+  final int valuedCount;
+  String _euro(double value) => '€${value.toStringAsFixed(2)}';
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(color: CollectXColors.anthracite, borderRadius: BorderRadius.circular(20), border: Border.all(color: CollectXColors.cyan.withValues(alpha: 0.22))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('PORTFOLIO OVERVIEW', style: TextStyle(color: CollectXColors.cyan, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      Text(_euro(marketValue), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
+      const Text('Estimated value · manually entered prices', style: TextStyle(color: CollectXColors.muted, fontSize: 11)),
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(child: _PortfolioMetric(label: 'INVESTED', value: _euro(invested))),
+        Expanded(child: _PortfolioMetric(label: 'GAIN / LOSS', value: valuedCount == 0 ? '—' : '${profitLoss >= 0 ? '+' : '-'}${_euro(profitLoss.abs())}', valueColor: valuedCount == 0 ? CollectXColors.muted : (profitLoss >= 0 ? CollectXColors.cyan : const Color(0xFFFF6B78)))),
+      ]),
+      const SizedBox(height: 10),
+      Text('$valuedCount cards with an entered market estimate', style: const TextStyle(color: CollectXColors.muted, fontSize: 11)),
+    ]),
+  );
+}
+
+class _PortfolioMetric extends StatelessWidget {
+  const _PortfolioMetric({required this.label, required this.value, this.valueColor});
+  final String label, value;
+  final Color? valueColor;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(label, style: const TextStyle(color: CollectXColors.muted, fontSize: 9, letterSpacing: 1.2)),
+    const SizedBox(height: 4),
+    Text(value, style: TextStyle(color: valueColor ?? CollectXColors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+  ]);
 }
 
 class _CollectionTab extends StatefulWidget {
@@ -701,7 +741,8 @@ class _CollectionTabState extends State<_CollectionTab> {
                 subtitle: Text([
                   '${card.game} • Qty ${card.quantity}${card.setName.isEmpty ? '' : ' • ${card.setName}'}',
                   'Condition: ${card.condition}',
-                  if (card.purchasePrice > 0) 'Paid: €${card.purchasePrice.toStringAsFixed(2)}',
+                  if (card.purchasePrice > 0) 'Paid: €${card.purchasePrice.toStringAsFixed(2)} each',
+                  if (card.marketValue > 0) 'Market estimate: €${card.marketValue.toStringAsFixed(2)} each',
                   if (card.storageLocation.isNotEmpty) 'Stored: ${card.storageLocation}',
                   if (card.notes.isNotEmpty) 'Note: ${card.notes}',
                 ].join('  •  '), maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -745,7 +786,7 @@ class _AddCardDialog extends StatefulWidget {
 
 class _AddCardDialogState extends State<_AddCardDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name, _set, _number, _quantity, _purchasePrice, _notes, _storageLocation;
+  late final TextEditingController _name, _set, _number, _quantity, _purchasePrice, _marketValue, _notes, _storageLocation;
   late String _condition, _game;
 
   @override
@@ -757,6 +798,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
     _number = TextEditingController(text: card?.number ?? '');
     _quantity = TextEditingController(text: (card?.quantity ?? 1).toString());
     _purchasePrice = TextEditingController(text: card != null && card.purchasePrice > 0 ? card.purchasePrice.toString() : '');
+    _marketValue = TextEditingController(text: card != null && card.marketValue > 0 ? card.marketValue.toString() : '');
     _notes = TextEditingController(text: card?.notes ?? '');
     _storageLocation = TextEditingController(text: card?.storageLocation ?? '');
     _condition = card?.condition ?? 'Near Mint';
@@ -770,6 +812,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
     _number.dispose();
     _quantity.dispose();
     _purchasePrice.dispose();
+    _marketValue.dispose();
     _notes.dispose();
     _storageLocation.dispose();
     super.dispose();
@@ -815,6 +858,11 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                   return price == null || price < 0 ? 'Enter a valid non-negative price' : null;
                 },
               ),
+              TextFormField(controller: _marketValue, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Estimated market value per card (€)', hintText: 'Optional · manual estimate'), validator: (value) {
+                if (value == null || value.trim().isEmpty) return null;
+                final price = double.tryParse(value.replaceAll(',', '.'));
+                return price == null || price < 0 ? 'Enter a valid non-negative value' : null;
+              }),
               TextFormField(controller: _storageLocation, decoration: const InputDecoration(labelText: 'Storage location', hintText: 'e.g. Binder 1 / Page 3')),
               TextFormField(controller: _notes, decoration: const InputDecoration(labelText: 'Notes'), maxLines: 2),
             ]),
@@ -831,6 +879,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                 quantity: int.parse(_quantity.text), cardId: original?.cardId ?? '', language: original?.language ?? '',
                 rarity: original?.rarity ?? '', variant: original?.variant ?? '', condition: _condition,
                 purchasePrice: _purchasePrice.text.trim().isEmpty ? 0 : double.parse(_purchasePrice.text.replaceAll(',', '.')),
+                marketValue: _marketValue.text.trim().isEmpty ? 0 : double.parse(_marketValue.text.replaceAll(',', '.')),
                 notes: _notes.text.trim(), storageLocation: _storageLocation.text.trim(),
               ));
             },
