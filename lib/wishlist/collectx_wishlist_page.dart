@@ -175,7 +175,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
               if (!mounted) return;
               setState(() {
                 final restored = [..._items];
-                restored.insert(index.clamp(0, restored.length), item);
+                restored.insert(index.clamp(0, restored.length).toInt(), item);
                 _items = restored;
               });
               await _persist();
