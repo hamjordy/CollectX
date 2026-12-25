@@ -42,6 +42,29 @@ void main() {
     expect(restored.storageLocation, 'Binder A / Page 2');
   });
 
+  test('collection CSV export escapes fields and includes valuation metadata', () {
+    const card = CollectXCard(
+      name: 'Pikachu, "Illustration"',
+      game: 'Pokémon',
+      setName: '151',
+      number: '025',
+      quantity: 2,
+      language: 'en',
+      condition: 'Near Mint',
+      purchasePrice: 3.5,
+      marketValue: 8.25,
+      notes: 'Stored, safely',
+      storageLocation: 'Binder A',
+    );
+
+    final csv = collectxCardsToCsv([card]);
+    expect(csv, contains('"Name","Game","Set","Card number"'));
+    expect(csv, contains('"Pikachu, ""Illustration"""'));
+    expect(csv, contains('"2"'));
+    expect(csv, contains('"3.50","8.25"'));
+    expect(csv, contains('"Stored, safely","Binder A"'));
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
