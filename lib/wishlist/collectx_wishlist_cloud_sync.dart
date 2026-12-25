@@ -1,7 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'collectx_wishlist_page.dart';
-
 /// Syncs a user's wishlist with per-user RLS and timestamp-based conflict
 /// resolution. Deletions are retained as cloud tombstones to prevent stale
 /// devices from silently restoring removed entries.
@@ -10,12 +8,12 @@ class CollectXWishlistCloudSync {
 
   final SupabaseClient _client;
 
-  Future<List<CollectXWishlistItem>> sync({
+  Future<List<Map<String, dynamic>>> sync({
     required List<CollectXWishlistItem> localItems,
     required Map<String, String> deletedIds,
   }) async {
     final user = _client.auth.currentUser;
-    if (user == null) return localItems;
+    if (user == null) return localItems.map((item) => <String, dynamic>{...item.toJson()}).toList();
 
     final initialRows = await _client
         .from('wishlist_items')
@@ -86,19 +84,19 @@ class CollectXWishlistCloudSync {
         .order('created_at');
 
     return finalRows
-        .map<CollectXWishlistItem>((row) => CollectXWishlistItem(
-              id: row['id'].toString(),
-              name: row['name']?.toString() ?? '',
-              game: row['game']?.toString() ?? 'Pokémon',
-              setName: row['set_name']?.toString() ?? '',
-              number: row['card_number']?.toString() ?? '',
-              targetPrice: (row['target_price'] as num?)?.toDouble() ?? 0,
-              priority: row['priority']?.toString() ?? 'Normal',
-              notes: row['notes']?.toString() ?? '',
-              createdAt: row['created_at']?.toString() ?? '',
-              updatedAt: row['updated_at']?.toString() ?? '',
-            ))
-        .where((item) => item.name.trim().isNotEmpty)
+        .map<Map<String, dynamic>>((row) => {
+              'id': row['id'].toString(),
+              'name': row['name']?.toString() ?? '',
+              'game': row['game']?.toString() ?? 'Pokémon',
+              'setName': row['set_name']?.toString() ?? '',
+              'number': row['card_number']?.toString() ?? '',
+              'targetPrice': (row['target_price'] as num?)?.toDouble() ?? 0,
+              'priority': row['priority']?.toString() ?? 'Normal',
+              'notes': row['notes']?.toString() ?? '',
+              'createdAt': row['created_at']?.toString() ?? '',
+              'updatedAt': row['updated_at']?.toString() ?? '',
+            })
+        .where((item) => item['name'].toString().trim().isNotEmpty)
         .toList();
   }
 }
