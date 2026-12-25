@@ -70,7 +70,8 @@ CollectX implementation requirements inspired by those capabilities:
 - [ ] Condition, acquisition date, acquisition cost, notes and storage location.
 - [ ] Quantity editing and duplicate/printing-safe merge rules.
 - [ ] Bulk import/export (CSV/JSON) with preview, validation and rollback.
-- [ ] Search, sort, filter and saved views.
+- [x] Basic collection search, game/condition filters and sorting by name, quantity, game and estimated value.
+- [ ] Saved views and advanced multi-field filters.
 - [ ] Full metadata parity in local and cloud storage.
 - [ ] Safe deletion propagation, conflict resolution and multi-device sync tests.
 
