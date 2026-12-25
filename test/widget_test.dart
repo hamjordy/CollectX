@@ -91,6 +91,55 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('wishlist stores multi-TCG targets and moves a card into collection', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.scrollUntilVisible(find.text('Wishlist'), 300);
+    await tester.tap(find.text('Wishlist').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Your wishlist is waiting'), findsOneWidget);
+
+    await tester.tap(find.text('Add card'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('One Piece').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Monkey D. Luffy');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Awakening of the New Era');
+    await tester.enterText(find.byType(TextFormField).at(2), 'OP05-119');
+    await tester.enterText(find.byType(TextFormField).at(3), '42.50');
+    await tester.enterText(find.byType(TextFormField).at(4), 'Secret rare');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('High').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add card').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monkey D. Luffy'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+    expect(find.text('Target €42.50'), findsOneWidget);
+    final preferences = await SharedPreferences.getInstance();
+    final savedWishlist = preferences.getString('collectx.wishlist.v1')!;
+    expect(savedWishlist, contains('Monkey D. Luffy'));
+    expect(savedWishlist, contains('OP05-119'));
+    expect(savedWishlist, contains('"targetPrice":42.5'));
+
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Move to collection'));
+    await tester.tap(find.text('Move to collection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to collection').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monkey D. Luffy'), findsNothing);
+    final savedCollection = preferences.getString('collectx.cards.v1')!;
+    expect(savedCollection, contains('Monkey D. Luffy'));
+    expect(preferences.getString('collectx.wishlist.v1'), '[]');
+  });
+
   testWidgets('dashboard displays CollectX identity and entry point', (tester) async {
     await launchCollectX(tester);
 
