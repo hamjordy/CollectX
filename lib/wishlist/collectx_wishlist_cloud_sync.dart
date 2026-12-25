@@ -60,7 +60,7 @@ class CollectXWishlistCloudSync {
 
       await _client.from('wishlist_items').upsert({
         'user_id': user.id,
-        'id': item.id,
+        'id': itemId,
         'name': item['name'],
         'game': item['game'],
         'set_name': item['setName'],
