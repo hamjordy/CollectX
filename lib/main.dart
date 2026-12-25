@@ -703,6 +703,7 @@ class _CollectionTabState extends State<_CollectionTab> {
                   'Condition: ${card.condition}',
                   if (card.purchasePrice > 0) 'Paid: €${card.purchasePrice.toStringAsFixed(2)}',
                   if (card.storageLocation.isNotEmpty) 'Stored: ${card.storageLocation}',
+                  if (card.notes.isNotEmpty) 'Note: ${card.notes}',
                 ].join('  •  '), maxLines: 3, overflow: TextOverflow.ellipsis),
                 onTap: () => widget.onEdit(entry.key),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
