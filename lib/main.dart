@@ -3,8 +3,11 @@
 // ignore_for_file: deprecated_member_use
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/collectx_auth_gate.dart';
@@ -309,6 +312,27 @@ class CollectXCard {
       );
 }
 
+String collectxCardsToCsv(List<CollectXCard> cards) {
+  String cell(Object value) {
+    final text = value.toString();
+    return '"${text.replaceAll('"', '""')}"';
+  }
+
+  const headers = [
+    'Name', 'Game', 'Set', 'Card number', 'Quantity', 'Card ID',
+    'Language', 'Rarity', 'Variant', 'Condition', 'Purchase price',
+    'Market estimate', 'Notes', 'Storage location',
+  ];
+  final rows = cards.map((card) => [
+    card.name, card.game, card.setName, card.number, card.quantity,
+    card.cardId, card.language, card.rarity, card.variant, card.condition,
+    card.purchasePrice.toStringAsFixed(2), card.marketValue.toStringAsFixed(2),
+    card.notes, card.storageLocation,
+  ]);
+  return '${headers.map(cell).join(',')}\r\n'
+      '${rows.map((row) => row.map(cell).join(',')).join('\r\n')}';
+}
+
 class CollectionHomePage extends StatefulWidget {
   const CollectionHomePage({super.key, this.authEnabled = false});
   final bool authEnabled;
@@ -421,6 +445,24 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     });
   }
 
+  Future<void> _exportCollectionCsv() async {
+    try {
+      final directory = await getTemporaryDirectory();
+      final file = File('${directory.path}/collectx-collection.csv');
+      await file.writeAsString('\uFEFF${collectxCardsToCsv(_cards)}', flush: true);
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'text/csv')],
+        subject: 'CollectX collection backup',
+        text: 'My CollectX collection export',
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed. Your collection is unchanged. $error')),
+      );
+    }
+  }
+
   Future<void> _addCard() async {
     final card = await showDialog<CollectXCard>(
       context: context,
@@ -506,6 +548,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
         title: 'Your profile',
         description: 'Your CollectX profile and account settings will appear here.',
         onSignOut: widget.authEnabled ? () => Supabase.instance.client.auth.signOut() : null,
+        onExport: _exportCollectionCsv,
       ),
     ];
 
@@ -907,11 +950,12 @@ class _AddCardDialogState extends State<_AddCardDialog> {
 }
 
 class _InfoTab extends StatelessWidget {
-  const _InfoTab({required this.icon, required this.title, required this.description, this.onSignOut});
+  const _InfoTab({required this.icon, required this.title, required this.description, this.onSignOut, this.onExport});
   final IconData icon;
   final String title;
   final String description;
   final VoidCallback? onSignOut;
+  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -923,6 +967,10 @@ class _InfoTab extends StatelessWidget {
             Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             Text(description, textAlign: TextAlign.center, style: const TextStyle(color: CollectXColors.muted, height: 1.5)),
+            if (onExport != null) ...[
+              const SizedBox(height: 24),
+              OutlinedButton.icon(onPressed: onExport, icon: const Icon(Icons.file_download_outlined), label: const Text('Export collection as CSV')),
+            ],
             if (onSignOut != null) ...[
               const SizedBox(height: 24),
               OutlinedButton.icon(onPressed: onSignOut, icon: const Icon(Icons.logout), label: const Text('Sign out')),
