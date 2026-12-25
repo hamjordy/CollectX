@@ -6,9 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'collectx_wishlist_cloud_sync.dart';
-
 import '../theme/collectx_colors.dart';
+import 'collectx_wishlist_cloud_sync.dart';
 
 class CollectXWishlistItem {
   const CollectXWishlistItem({
@@ -151,7 +150,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
         localItems: _items,
         deletedIds: _deletedIds,
       );
-      _items = synced;
+      _items = synced.map(CollectXWishlistItem.fromJson).toList();
       _deletedIds.clear();
       _cloudSynced = true;
       await _persist();
