@@ -337,6 +337,47 @@ String collectxCardsToCsv(List<CollectXCard> cards) {
       '${rows.map((row) => row.map(cell).join(',')).join('\r\n')}';
 }
 
+class CollectXSetProgress {
+  const CollectXSetProgress({
+    required this.game,
+    required this.setName,
+    required this.uniqueEntries,
+    required this.totalCopies,
+    required this.numberedEntries,
+  });
+
+  final String game;
+  final String setName;
+  final int uniqueEntries;
+  final int totalCopies;
+  final int numberedEntries;
+}
+
+List<CollectXSetProgress> collectxSetProgress(List<CollectXCard> cards) {
+  final groups = <String, List<CollectXCard>>{};
+  for (final card in cards) {
+    final set = card.setName.trim();
+    if (set.isEmpty) continue;
+    final key = '${card.game.toLowerCase()}::${set.toLowerCase()}';
+    groups.putIfAbsent(key, () => []).add(card);
+  }
+  final progress = groups.values.map((items) {
+    final first = items.first;
+    return CollectXSetProgress(
+      game: first.game,
+      setName: first.setName,
+      uniqueEntries: items.length,
+      totalCopies: items.fold<int>(0, (sum, card) => sum + card.quantity),
+      numberedEntries: items.where((card) => card.number.trim().isNotEmpty).length,
+    );
+  }).toList();
+  progress.sort((a, b) {
+    final gameOrder = a.game.compareTo(b.game);
+    return gameOrder != 0 ? gameOrder : a.setName.compareTo(b.setName);
+  });
+  return progress;
+}
+
 class CollectionHomePage extends StatefulWidget {
   const CollectionHomePage({super.key, this.authEnabled = false});
   final bool authEnabled;
@@ -673,6 +714,64 @@ class _PortfolioMetric extends StatelessWidget {
   ]);
 }
 
+class _SetProgressPanel extends StatelessWidget {
+  const _SetProgressPanel({required this.progress});
+  final List<CollectXSetProgress> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CollectXColors.anthracite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: CollectXColors.purple.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(children: [
+            Icon(Icons.auto_awesome_mosaic_outlined, color: CollectXColors.cyan, size: 19),
+            SizedBox(width: 8),
+            Text('SET PROGRESS', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2, fontSize: 11)),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+            progress.isEmpty
+                ? 'Add a set name to a card to start tracking your sets.'
+                : '${progress.length} sets represented in your collection',
+            style: const TextStyle(color: CollectXColors.muted, fontSize: 11),
+          ),
+          if (progress.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ...progress.take(4).map((set) => Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(set.setName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(set.game, style: const TextStyle(color: CollectXColors.muted, fontSize: 10)),
+                ])),
+                Text('${set.uniqueEntries} entries · ${set.totalCopies} copies',
+                  style: const TextStyle(color: CollectXColors.cyan, fontSize: 10, fontWeight: FontWeight.w700)),
+              ]),
+            )),
+            if (progress.length > 4)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('+ ${progress.length - 4} more sets', style: const TextStyle(color: CollectXColors.muted, fontSize: 10)),
+              ),
+          ],
+          const SizedBox(height: 6),
+          const Text(
+            'Owned-card overview only. Completion percentages and missing-card lists need full set checklist data.',
+            style: TextStyle(color: CollectXColors.muted, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CollectionTab extends StatefulWidget {
   const _CollectionTab({required this.cards, required this.isLoading, required this.onRemove, required this.onEdit});
   final List<CollectXCard> cards;
@@ -732,6 +831,8 @@ class _CollectionTabState extends State<_CollectionTab> {
         const Text('Your cards', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         Text('${widget.cards.length} unique entries • ${widget.cards.fold<int>(0, (sum, card) => sum + card.quantity)} cards total', style: const TextStyle(color: CollectXColors.muted)),
+        const SizedBox(height: 14),
+        _SetProgressPanel(progress: collectxSetProgress(widget.cards)),
         const SizedBox(height: 18),
         TextField(
           controller: _searchController,
