@@ -124,7 +124,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
       // Preserve malformed data rather than silently replacing a user's wishlist.
       _storageError = true;
     }
-    if (!_storageError && cloudClient != null) await _syncCloud();
+    if (!_storageError && widget.cloudClient != null) await _syncCloud();
     if (mounted) setState(() => _isLoading = false);
   }
 
@@ -143,7 +143,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   }
 
   Future<void> _syncCloud() async {
-    final client = cloudClient;
+    final client = widget.cloudClient;
     if (client == null || _isSyncing || _storageError) return;
     if (mounted) setState(() { _isSyncing = true; _cloudError = null; });
     try {
@@ -361,7 +361,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
                                   style: TextStyle(color: CollectXColors.muted, fontSize: 11)),
                               const SizedBox(height: 5),
                               Text(
-                                cloudClient == null
+                                widget.cloudClient == null
                                     ? 'Device-only wishlist'
                                     : _isSyncing
                                         ? 'Syncing your wishlist…'
@@ -520,7 +520,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
 }
 
 extension on CollectXWishlistItem {
-  CollectXWishlistItem copyWith({String? id}) => CollectXWishlistItem(
+  CollectXWishlistItem copyWith({String? id, String? updatedAt}) => CollectXWishlistItem(
         id: id ?? this.id,
         name: name,
         game: game,
@@ -530,7 +530,7 @@ extension on CollectXWishlistItem {
         priority: priority,
         notes: notes,
         createdAt: createdAt,
-        updatedAt: updatedAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
 }
 
