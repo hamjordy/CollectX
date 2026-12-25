@@ -63,8 +63,14 @@ class CollectionCloudSync {
       final remote = byIdentity[identity];
       final quantity = (card['quantity'] as num?)?.toInt() ?? 1;
       final localUpdatedAt = DateTime.tryParse(card['updatedAt']?.toString() ?? '');
+      final remoteTimestamp = remote?['metadata'] is Map
+          ? DateTime.tryParse(
+              (remote!['metadata'] as Map)['_clientUpdatedAt']?.toString() ?? '')
+          : null;
+      final effectiveUpdatedAt = localUpdatedAt ?? remoteTimestamp ??
+          (remote == null ? DateTime.now().toUtc() : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
       final metadata = <String, dynamic>{
-        '_clientUpdatedAt': (localUpdatedAt ?? DateTime.now().toUtc()).toUtc().toIso8601String(),
+        '_clientUpdatedAt': effectiveUpdatedAt.toUtc().toIso8601String(),
         'rarity': card['rarity'] ?? '',
         'condition': card['condition'] ?? 'Near Mint',
         'purchasePrice': card['purchasePrice'] ?? 0,
