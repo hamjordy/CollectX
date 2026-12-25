@@ -65,7 +65,8 @@ CollectX implementation requirements inspired by those capabilities:
 ### C. Collection and inventory
 - [x] Local offline collection storage.
 - [x] Initial additive signed-in cloud sync.
-- [ ] Multiple named collections per user and per-game views.
+- [x] Multiple named offline collections with independent local storage and switching.
+- [ ] Account-level cloud collections, per-game smart views and cross-device collection switching.
 - [ ] Inventory states: owned, incoming, for-trade, loaned and sold/removed.
 - [ ] Condition, acquisition date, acquisition cost, notes and storage location.
 - [ ] Quantity editing and duplicate/printing-safe merge rules.
