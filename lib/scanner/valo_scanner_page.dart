@@ -32,7 +32,6 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
   List<XFile> _photos = [];
   List<List<Map<String, dynamic>>> _batchResults = [];
   int _scannedCount = 0;
-  List<Map<String, dynamic>> _candidates = [];
   String? _status;
   String? _finishConfidence;
   String? _error;
@@ -54,7 +53,6 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     if (_busy) return;
     setState(() {
       _error = null;
-      _candidates = [];
       _status = null;
       _photo = null;
       _photos = [];
@@ -103,7 +101,6 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
       _error = null;
       _batchResults = [];
       _scannedCount = 0;
-      _candidates = [];
       _status = null;
     });
     final results = <List<Map<String, dynamic>>>[];
@@ -140,7 +137,6 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
         setState(() {
           _batchResults = List<List<Map<String, dynamic>>>.from(results);
           _scannedCount = results.length;
-          _candidates = results.expand((group) => group).toList();
         });
       }
       if (!mounted) return;
@@ -187,7 +183,6 @@ class _ValoScannerPageState extends State<ValoScannerPage> {
     setState(() {
       if (groupIndex >= 0 && groupIndex < _batchResults.length) {
         _batchResults[groupIndex] = [];
-        _candidates = _batchResults.expand((group) => group).toList();
       }
       if (_batchResults.every((group) => group.isEmpty)) {
         _photos = [];
