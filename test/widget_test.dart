@@ -235,16 +235,17 @@ void main() {
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Collection').last);
+    await tester.tap(find.byType(NavigationDestination).at(1));
     await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     expect(find.textContaining('Paid: €2.50 each'), findsOneWidget);
     expect(find.textContaining('Market estimate: €5.00 each'), findsOneWidget);
     expect(find.textContaining('Stored: Binder A / Page 2'), findsOneWidget);
     expect(find.textContaining('Note: First edition copy'), findsOneWidget);
 
-    final cardTile = find.widgetWithText(ListTile, 'Pikachu');
-    await tester.ensureVisible(cardTile);
-    await tester.tap(cardTile);
+    final editButton = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+    await tester.ensureVisible(editButton);
+    await tester.tap(editButton);
     await tester.pumpAndSettle();
     expect(find.text('Edit card details'), findsOneWidget);
     expect(find.text('First edition copy'), findsOneWidget);
