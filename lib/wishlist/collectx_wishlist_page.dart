@@ -147,7 +147,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
     if (mounted) setState(() { _isSyncing = true; _cloudError = null; });
     try {
       final synced = await CollectXWishlistCloudSync(client).sync(
-        localItems: _items,
+        localItems: _items.map((item) => Map<String, dynamic>.from(item.toJson())).toList(),
         deletedIds: _deletedIds,
       );
       _items = synced.map(CollectXWishlistItem.fromJson).toList();
