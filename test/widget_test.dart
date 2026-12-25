@@ -242,9 +242,9 @@ void main() {
     expect(find.textContaining('Stored: Binder A / Page 2'), findsOneWidget);
     expect(find.textContaining('Note: First edition copy'), findsOneWidget);
 
-    final editButton = find.widgetWithIcon(IconButton, Icons.edit_outlined);
-    await tester.ensureVisible(editButton);
-    await tester.tap(editButton);
+    final cardTile = find.widgetWithText(ListTile, 'Pikachu');
+    await tester.ensureVisible(cardTile);
+    await tester.tap(find.text('Pikachu'));
     await tester.pumpAndSettle();
     expect(find.text('Edit card details'), findsOneWidget);
     expect(find.text('First edition copy'), findsOneWidget);
