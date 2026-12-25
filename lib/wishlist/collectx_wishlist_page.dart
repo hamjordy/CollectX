@@ -77,8 +77,12 @@ class CollectXWishlistPage extends StatefulWidget {
 }
 
 class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
-  static const _storageKey = 'collectx.wishlist.v1';
-  static const _deletedStorageKey = 'collectx.wishlist.deleted.v1';
+  late final String? _accountId;
+
+  String get _storageKey => _accountId == null
+      ? 'collectx.wishlist.v1'
+      : 'collectx.wishlist.v1.user.$_accountId';
+  String get _deletedStorageKey => '$_storageKey.deleted.v1';
 
   List<CollectXWishlistItem> _items = [];
   bool _isLoading = true;
@@ -93,6 +97,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   @override
   void initState() {
     super.initState();
+    _accountId = widget.cloudClient?.auth.currentUser?.id;
     _loadItems();
   }
 
