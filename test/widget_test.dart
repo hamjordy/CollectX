@@ -234,6 +234,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(7), 'First edition copy');
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
+    // The add confirmation snackbar overlays the lower card row in the test viewport.
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(NavigationDestination).at(1));
     await tester.pumpAndSettle();
@@ -243,9 +246,9 @@ void main() {
     expect(find.textContaining('Stored: Binder A / Page 2'), findsOneWidget);
     expect(find.textContaining('Note: First edition copy'), findsOneWidget);
 
-    final cardTitle = find.text('Pikachu');
-    await tester.ensureVisible(cardTitle);
-    await tester.tap(cardTitle);
+    final editButton = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+    await tester.ensureVisible(editButton);
+    await tester.tap(editButton);
     await tester.pumpAndSettle();
     expect(find.text('Edit card details'), findsOneWidget);
     expect(find.text('First edition copy'), findsOneWidget);
