@@ -9,11 +9,11 @@ class CollectXWishlistCloudSync {
   final SupabaseClient _client;
 
   Future<List<Map<String, dynamic>>> sync({
-    required List<CollectXWishlistItem> localItems,
+    required List<Map<String, dynamic>> localItems,
     required Map<String, String> deletedIds,
   }) async {
     final user = _client.auth.currentUser;
-    if (user == null) return localItems.map((item) => <String, dynamic>{...item.toJson()}).toList();
+    if (user == null) return localItems;
 
     final initialRows = await _client
         .from('wishlist_items')
@@ -42,9 +42,9 @@ class CollectXWishlistCloudSync {
     }
 
     for (final item in localItems) {
-      final remote = remoteById[item.id];
-      final localUpdatedAt = DateTime.tryParse(item.updatedAt) ??
-          DateTime.tryParse(item.createdAt) ??
+      final itemId = item['id']?.toString() ?? '';\n      final remote = remoteById[itemId];
+      final localUpdatedAt = DateTime.tryParse(item['updatedAt']?.toString() ?? '') ??
+          DateTime.tryParse(item['createdAt']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
       final remoteUpdatedAt = DateTime.tryParse(remote?['updated_at']?.toString() ?? '');
       final remoteDeletedAt = DateTime.tryParse(remote?['deleted_at']?.toString() ?? '');
@@ -61,16 +61,16 @@ class CollectXWishlistCloudSync {
       await _client.from('wishlist_items').upsert({
         'user_id': user.id,
         'id': item.id,
-        'name': item.name,
-        'game': item.game,
-        'set_name': item.setName,
-        'card_number': item.number,
-        'target_price': item.targetPrice,
-        'priority': item.priority,
-        'notes': item.notes,
-        'created_at': item.createdAt.isEmpty
-            ? localUpdatedAt.toUtc().toIso8601String()
-            : item.createdAt,
+        'name': item['name'],
+        'game': item['game'],
+        'set_name': item['setName'],
+        'card_number': item['number'],
+        'target_price': item['targetPrice'],
+        'priority': item['priority'],
+        'notes': item['notes'],
+        'created_at': (item['createdAt']?.toString().isNotEmpty ?? false)
+            ? item['createdAt']
+            : localUpdatedAt.toUtc().toIso8601String(),
         'updated_at': localUpdatedAt.toUtc().toIso8601String(),
         'deleted_at': null,
       }, onConflict: 'user_id,id');
