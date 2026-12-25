@@ -177,6 +177,37 @@ void main() {
     expect(saved, contains('"coverStyle":1'));
   });
 
+  testWidgets('collector can view and edit saved card metadata', (tester) async {
+    await launchCollectX(tester);
+
+    await tester.tap(find.text('Add a card'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Pikachu');
+    await tester.enterText(find.byType(TextFormField).at(4), '2.50');
+    await tester.enterText(find.byType(TextFormField).at(5), 'Binder A / Page 2');
+    await tester.enterText(find.byType(TextFormField).at(6), 'First edition copy');
+    await tester.tap(find.text('Add card'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Collection').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Paid: €2.50'), findsOneWidget);
+    expect(find.textContaining('Stored: Binder A / Page 2'), findsOneWidget);
+    expect(find.textContaining('Note: First edition copy'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit card details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit card details'), findsOneWidget);
+    expect(find.text('First edition copy'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).last, 'Updated collector note');
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Note: Updated collector note'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('collectx.cards.v1'), contains('Updated collector note'));
+  });
+
   testWidgets('user can add a card to the collection', (tester) async {
     await launchCollectX(tester);
 
