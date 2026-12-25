@@ -638,6 +638,7 @@ class _CollectionTab extends StatefulWidget {
 class _CollectionTabState extends State<_CollectionTab> {
   final _searchController = TextEditingController();
   String _gameFilter = 'All games';
+  String _conditionFilter = 'All conditions';
   String _sort = 'Recently added';
 
   @override
@@ -650,12 +651,14 @@ class _CollectionTabState extends State<_CollectionTab> {
   Widget build(BuildContext context) {
     final uniqueGames = widget.cards.map((card) => card.game).toSet().toList()..sort();
     final games = ['All games', ...uniqueGames];
+    const conditions = ['All conditions', 'Mint', 'Near Mint', 'Excellent', 'Good', 'Played', 'Poor'];
     final query = _searchController.text.trim().toLowerCase();
     final filtered = widget.cards.asMap().entries.where((entry) {
       final card = entry.value;
       final matchesGame = _gameFilter == 'All games' || card.game == _gameFilter;
+      final matchesCondition = _conditionFilter == 'All conditions' || card.condition == _conditionFilter;
       final searchable = [card.name, card.game, card.setName, card.number, card.rarity, card.language, card.variant].join(' ').toLowerCase();
-      return matchesGame && (query.isEmpty || searchable.contains(query));
+      return matchesGame && matchesCondition && (query.isEmpty || searchable.contains(query));
     }).toList();
     switch (_sort) {
       case 'Name A–Z':
@@ -666,6 +669,9 @@ class _CollectionTabState extends State<_CollectionTab> {
         break;
       case 'Game':
         filtered.sort((a, b) => a.value.game.compareTo(b.value.game));
+        break;
+      case 'Market value: high to low':
+        filtered.sort((a, b) => (b.value.marketValue * b.value.quantity).compareTo(a.value.marketValue * a.value.quantity));
         break;
     }
 
@@ -701,6 +707,16 @@ class _CollectionTabState extends State<_CollectionTab> {
             items: games.map((game) => DropdownMenuItem(value: game, child: Text(game, overflow: TextOverflow.ellipsis))).toList(),
             onChanged: (value) => setState(() => _gameFilter = value ?? 'All games'),
           )),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: DropdownButtonFormField<String>(
+            value: _conditionFilter,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Condition', filled: true, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+            items: conditions.map((condition) => DropdownMenuItem(value: condition, child: Text(condition, overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (value) => setState(() => _conditionFilter = value ?? 'All conditions'),
+          )),
           const SizedBox(width: 10),
           Expanded(child: DropdownButtonFormField<String>(
             value: _sort,
@@ -711,6 +727,7 @@ class _CollectionTabState extends State<_CollectionTab> {
               DropdownMenuItem(value: 'Name A–Z', child: Text('Name A–Z')),
               DropdownMenuItem(value: 'Quantity: high to low', child: Text('Quantity: high to low')),
               DropdownMenuItem(value: 'Game', child: Text('Game')),
+              DropdownMenuItem(value: 'Market value: high to low', child: Text('Value: high to low')),
             ],
             onChanged: (value) => setState(() => _sort = value ?? 'Recently added'),
           )),
