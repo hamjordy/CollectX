@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Conflict-safe, additive sync for the local collection.
-/// Cloud rows are never deleted by this first sync implementation.
+/// Additive collection sync. Card-specific collector fields live in metadata
+/// so older schema versions can be upgraded without losing the card identity.
 class CollectionCloudSync {
   CollectionCloudSync(this._client);
 
@@ -33,7 +33,7 @@ class CollectionCloudSync {
 
     final remoteRows = await _client
         .from('collection_cards')
-        .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity')
+        .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity,metadata')
         .eq('user_id', user.id)
         .eq('collection_id', collectionId);
 
@@ -62,6 +62,14 @@ class CollectionCloudSync {
       );
       final remote = byIdentity[identity];
       final quantity = (card['quantity'] as num?)?.toInt() ?? 1;
+      final metadata = <String, dynamic>{
+        'rarity': card['rarity'] ?? '',
+        'condition': card['condition'] ?? 'Near Mint',
+        'purchasePrice': card['purchasePrice'] ?? 0,
+        'marketValue': card['marketValue'] ?? 0,
+        'notes': card['notes'] ?? '',
+        'storageLocation': card['storageLocation'] ?? '',
+      };
       final values = <String, dynamic>{
         'user_id': user.id,
         'collection_id': collectionId,
@@ -76,43 +84,59 @@ class CollectionCloudSync {
         'language': card['language']?.toString() ?? '',
         'variant': card['variant']?.toString() ?? '',
         'quantity': quantity,
+        'metadata': metadata,
       };
+
       if (remote == null) {
         final inserted = await _client
             .from('collection_cards')
             .insert(values)
-            .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity')
+            .select('id,provider_card_id,game,name,set_name,card_number,language,variant,quantity,metadata')
             .single();
         byIdentity[identity] = Map<String, dynamic>.from(inserted);
       } else {
-        // Use the larger quantity to avoid repeated syncs incrementing duplicates.
-        final mergedQuantity = quantity > ((remote['quantity'] as num?)?.toInt() ?? 1)
-            ? quantity
-            : ((remote['quantity'] as num?)?.toInt() ?? 1);
+        // Repeated syncs must not increment quantity or discard card metadata.
+        final remoteQuantity = (remote['quantity'] as num?)?.toInt() ?? 1;
+        final mergedQuantity = quantity > remoteQuantity ? quantity : remoteQuantity;
+        final remoteMetadata = remote['metadata'] is Map
+            ? Map<String, dynamic>.from(remote['metadata'] as Map)
+            : <String, dynamic>{};
         await _client.from('collection_cards').update({
           ...values,
           'quantity': mergedQuantity,
+          'metadata': {...remoteMetadata, ...metadata},
         }).eq('id', remote['id']);
         remote['quantity'] = mergedQuantity;
+        remote['metadata'] = {...remoteMetadata, ...metadata};
       }
     }
 
     final finalRows = await _client
         .from('collection_cards')
-        .select('provider_card_id,game,name,set_name,card_number,language,variant,quantity')
+        .select('provider_card_id,game,name,set_name,card_number,language,variant,quantity,metadata')
         .eq('user_id', user.id)
         .eq('collection_id', collectionId);
 
-    return finalRows.map<Map<String, dynamic>>((row) => {
-      'name': row['name'] ?? '',
-      'game': row['game'] ?? '',
-      'setName': row['set_name'] ?? '',
-      'number': row['card_number'] ?? '',
-      'quantity': row['quantity'] ?? 1,
-      'cardId': row['provider_card_id'] ?? '',
-      'language': row['language'] ?? '',
-      'rarity': '',
-      'variant': row['variant'] ?? '',
+    return finalRows.map<Map<String, dynamic>>((row) {
+      final metadata = row['metadata'] is Map
+          ? Map<String, dynamic>.from(row['metadata'] as Map)
+          : <String, dynamic>{};
+      return {
+        'name': row['name'] ?? '',
+        'game': row['game'] ?? '',
+        'setName': row['set_name'] ?? '',
+        'number': row['card_number'] ?? '',
+        'quantity': row['quantity'] ?? 1,
+        'cardId': row['provider_card_id'] ?? '',
+        'language': row['language'] ?? '',
+        'rarity': metadata['rarity'] ?? '',
+        'variant': row['variant'] ?? '',
+        'condition': metadata['condition'] ?? 'Near Mint',
+        'purchasePrice': metadata['purchasePrice'] ?? 0,
+        'marketValue': metadata['marketValue'] ?? 0,
+        'notes': metadata['notes'] ?? '',
+        'storageLocation': metadata['storageLocation'] ?? '',
+      };
     }).toList();
   }
 
@@ -125,7 +149,9 @@ class CollectionCloudSync {
     required String language,
     required String variant,
   }) {
-    final stableCard = cardId.isNotEmpty ? 'id:$cardId' : 'name:${name.toLowerCase()}|$setName|$number';
+    final stableCard = cardId.isNotEmpty
+        ? 'id:$cardId'
+        : 'name:${name.toLowerCase()}|${setName.toLowerCase()}|$number';
     return '${game.toLowerCase()}|$stableCard|${language.toLowerCase()}|${variant.toLowerCase()}';
   }
 }
