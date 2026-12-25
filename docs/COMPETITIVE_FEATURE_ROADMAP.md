@@ -91,12 +91,14 @@ CollectX implementation requirements inspired by those capabilities:
 - [x] Offline-first wishlist for all 12 configured TCG labels.
 - [x] Wishlist entries with set, card number, priority, optional target price and notes.
 - [x] Duplicate-aware wishlist entries, editing, removal with undo and priority filtering.
-- [x] Confirmed move from wishlist to owned collection with local persistence and cloud sync attempt.
+- [x] Confirmed move from wishlist to owned collection with local persistence and collection cloud-sync attempt.
+- [x] Account wishlist sync across signed-in devices with timestamp conflict handling.
+- [x] Cloud deletion tombstones prevent stale devices from restoring removed wishlist cards.
 - [ ] Wishlist folders and saved filters.
 - [ ] Duplicate-aware missing-card suggestions from complete set checklists.
 - [ ] Notifications for wishlist/price changes only when reliable data exists.
 
-**Current wishlist scope:** target prices are manual reminders, not live market quotes. Wishlist data is currently local to the device; account sync, folders and provider-backed price alerts remain future work.
+**Current wishlist scope:** target prices are manual reminders, not live market quotes. Wishlist sync requires signing in; offline mode remains device-only and queues local changes for the next successful sync. Sync is timestamp-based rather than a full conflict-free replicated data model.
 
 ### F. Market intelligence
 - [ ] Card price detail with provider, marketplace, currency and last-updated timestamp.
