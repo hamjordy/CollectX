@@ -67,6 +67,26 @@ void main() {
     expect(csv, contains('"Stored, safely","Binder A"'));
   });
 
+  test('set progress groups by game and set and counts copies separately', () {
+    const cards = [
+      CollectXCard(name: 'Pikachu', game: 'Pokémon', setName: '151', number: '025', quantity: 2),
+      CollectXCard(name: 'Mew', game: 'Pokémon', setName: '151', number: '151', quantity: 1),
+      CollectXCard(name: 'Luffy', game: 'One Piece', setName: '151', number: '001', quantity: 3),
+      CollectXCard(name: 'Loose card', game: 'Pokémon', setName: '', number: '', quantity: 1),
+    ];
+
+    final progress = collectxSetProgress(cards);
+    expect(progress, hasLength(2));
+    expect(progress[0].game, 'One Piece');
+    expect(progress[0].uniqueEntries, 1);
+    expect(progress[0].totalCopies, 3);
+    expect(progress[1].game, 'Pokémon');
+    expect(progress[1].setName, '151');
+    expect(progress[1].uniqueEntries, 2);
+    expect(progress[1].numberedEntries, 2);
+    expect(progress[1].totalCopies, 3);
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
