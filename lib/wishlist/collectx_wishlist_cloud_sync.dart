@@ -42,7 +42,8 @@ class CollectXWishlistCloudSync {
     }
 
     for (final item in localItems) {
-      final itemId = item['id']?.toString() ?? '';\n      final remote = remoteById[itemId];
+      final itemId = item['id']?.toString() ?? '';
+      final remote = remoteById[itemId];
       final localUpdatedAt = DateTime.tryParse(item['updatedAt']?.toString() ?? '') ??
           DateTime.tryParse(item['createdAt']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
