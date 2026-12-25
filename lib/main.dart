@@ -260,6 +260,7 @@ class CollectXCard {
     this.marketValue = 0,
     this.notes = '',
     this.storageLocation = '',
+    this.updatedAt = '',
   });
 
   final String name;
@@ -276,6 +277,7 @@ class CollectXCard {
   final double marketValue;
   final String notes;
   final String storageLocation;
+  final String updatedAt;
 
   Map<String, Object> toJson() => {
         'name': name,
@@ -292,6 +294,7 @@ class CollectXCard {
         'marketValue': marketValue,
         'notes': notes,
         'storageLocation': storageLocation,
+        'updatedAt': updatedAt,
       };
 
   factory CollectXCard.fromJson(Map<String, dynamic> json) => CollectXCard(
@@ -309,6 +312,7 @@ class CollectXCard {
         marketValue: (json['marketValue'] as num?)?.toDouble() ?? 0,
         notes: (json['notes'] as String?) ?? '',
         storageLocation: (json['storageLocation'] as String?) ?? '',
+        updatedAt: (json['updatedAt'] as String?) ?? '',
       );
 }
 
@@ -439,6 +443,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
           marketValue: existing.marketValue,
           notes: existing.notes,
           storageLocation: existing.storageLocation,
+          updatedAt: DateTime.now().toUtc().toIso8601String(),
         );
         _cards = [..._cards]..[existingIndex] = updated;
       }
@@ -504,6 +509,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
       language: (card['language'] ?? '').toString(),
       rarity: (card['rarity'] ?? '').toString(),
       variant: variants is List ? variants.map((item) => item.toString()).join(', ') : '',
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
     );
     _insertCard(recognized);
     await _saveCards();
@@ -941,6 +947,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                 purchasePrice: _purchasePrice.text.trim().isEmpty ? 0 : double.parse(_purchasePrice.text.replaceAll(',', '.')),
                 marketValue: _marketValue.text.trim().isEmpty ? 0 : double.parse(_marketValue.text.replaceAll(',', '.')),
                 notes: _notes.text.trim(), storageLocation: _storageLocation.text.trim(),
+                updatedAt: DateTime.now().toUtc().toIso8601String(),
               ));
             },
             child: Text(widget.initialCard == null ? 'Add card' : 'Save changes'),
