@@ -17,6 +17,29 @@ Reference pages:
 - https://unbinder.app/nl
 - https://play.google.com/store/apps/details?id=com.unbinder.app
 
+## ValoTCG feature research (additional reference)
+
+Reviewed ValoTCG's official product page, Google Play listing and pricing/features pages on 25 December 2026. Its public feature set includes individual multi-TCG recognition, batch and binder-page scans (up to 9 cards), slab-label recognition, card-condition/grade assessment, card and sealed-product wallets, customizable/shareable wallets, market prices and completed-sales context, price history, graded prices and population data, market analytics, wishlists and price alerts, CSV/PDF exports, an AI collector assistant with cited/date-stamped figures, and sealed-product restock alerts. Availability differs by plan and data source.
+
+Sources:
+- https://valotcg.com/en
+- https://play.google.com/store/apps/details?id=com.valotcg.mobile
+- https://valotcg.com/en/pricing
+
+CollectX implementation requirements inspired by those capabilities:
+- [ ] **Batch capture:** scan a binder page or group photo, detect up to 9 candidate cards, let the user crop/review/correct each result, then add selected cards together. Never silently add low-confidence matches.
+- [ ] **Slab recognition:** read grading-label text and map it to a card candidate; user confirms company, grade and certification number.
+- [ ] **Condition assistant:** guided visual checklist with separate raw-card condition and grading-company scale; show an estimate, not a promised grade.
+- [ ] **Sealed inventory:** track sealed boxes, packs, decks and products separately from single cards, with quantity, condition, cost, estimated value and storage location.
+- [ ] **Wallets:** multiple named collections/wallets, custom cover/photo, configurable visible columns and read-only share link/QR with revocation.
+- [ ] **Market data:** completed sales where licensed/available, asking prices separately labelled, dated price history, raw/graded comparisons, population data and liquidity/volatility indicators only where source data supports them.
+- [ ] **Smart wishlist:** target prices, priority, folders and opt-in price notifications.
+- [ ] **Collector assistant:** ask questions about owned cards, sets, sealed products and market changes; every numeric claim must show its source, currency and timestamp. If no reliable data exists, say so.
+- [ ] **Exports:** CSV and PDF export for cards, sealed products, binders and valuation snapshots.
+- [ ] **Sealed restock alerts:** optional notifications for selected products/retailers only if a dependable and permitted stock feed is available; no checkout or purchase flow.
+
+**Explicit CollectX boundary:** do not implement ValoTCG seller dashboards, public storefronts, listing management, Vinted/eBay sales tools, tax reports, sales-margin tracking or any marketplace/payment/cash-out flow in the initial CollectX scope. Focus on collecting, cataloguing, scanning, valuation, organization and private sharing/trading. Do not copy ValoTCG's proprietary code, visual assets, text or exact UI.
+
 ## CollectX feature scope
 
 ### A. Capture and identify
