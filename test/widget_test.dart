@@ -244,7 +244,7 @@ void main() {
 
     final cardTile = find.widgetWithText(ListTile, 'Pikachu');
     await tester.ensureVisible(cardTile);
-    await tester.tap(find.text('Pikachu'));
+    await tester.tap(cardTile);
     await tester.pumpAndSettle();
     expect(find.text('Edit card details'), findsOneWidget);
     expect(find.text('First edition copy'), findsOneWidget);
