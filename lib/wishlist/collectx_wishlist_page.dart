@@ -233,9 +233,9 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _filter == 'All'
+    final visible = (_filter == 'All'
         ? _items
-        : _items.where((item) => item.priority == _filter).toList();
+        : _items.where((item) => item.priority == _filter).toList()).toList();
     visible.sort((a, b) {
       const order = {'High': 0, 'Normal': 1, 'Low': 2};
       final priority = (order[a.priority] ?? 1).compareTo(order[b.priority] ?? 1);
@@ -386,8 +386,10 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
                     switch (action) {
                       case 'edit':
                         _addItem(existing: item);
+                        break;
                       case 'remove':
                         _removeItem(item);
+                        break;
                     }
                   },
                   itemBuilder: (_) => const [
