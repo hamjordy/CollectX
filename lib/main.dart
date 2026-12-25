@@ -16,6 +16,7 @@ import 'binders/collectx_binder_page.dart';
 import 'collection/collection_cloud_sync.dart';
 import 'theme/collectx_colors.dart';
 import 'scanner/valo_scanner_page.dart';
+import 'wishlist/collectx_wishlist_page.dart';
 
 const collectxSupabaseUrl = 'https://bcsynyzmgboxkbhuicgu.supabase.co';
 const collectxPublishableKey = 'sb_publishable_TBfp10v7ftZk3hh5O5PncQ_G2dj49F0';
@@ -562,6 +563,25 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
     }
   }
 
+  Future<void> _openWishlist() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CollectXWishlistPage(onMoveToCollection: _moveWishlistToCollection),
+    ));
+  }
+
+  Future<void> _moveWishlistToCollection(CollectXWishlistItem item) async {
+    _insertCard(CollectXCard(
+      name: item.name,
+      game: item.game,
+      setName: item.setName,
+      number: item.number,
+      quantity: 1,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    ));
+    await _saveCards();
+    await _syncCloud(showFeedback: false);
+  }
+
   Future<void> _editCard(int index) async {
     final updated = await showDialog<CollectXCard>(context: context, builder: (_) => _AddCardDialog(initialCard: _cards[index]));
     if (updated == null) return;
@@ -585,7 +605,7 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard),
+      _HomeTab(cards: _cards, isLoading: _isLoading, onAdd: _addCard, onWishlist: _openWishlist),
       _CollectionTab(cards: _cards, isLoading: _isLoading, onRemove: _removeCard, onEdit: _editCard),
       const PokewalletCatalogPage(),
       ValoScannerPage(onCardConfirmed: _addRecognizedCard),
@@ -628,10 +648,11 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
 }
 
 class _HomeTab extends StatelessWidget {
-  const _HomeTab({required this.cards, required this.isLoading, required this.onAdd});
+  const _HomeTab({required this.cards, required this.isLoading, required this.onAdd, required this.onWishlist});
   final List<CollectXCard> cards;
   final bool isLoading;
   final VoidCallback onAdd;
+  final VoidCallback onWishlist;
 
   @override
   Widget build(BuildContext context) {
@@ -670,7 +691,7 @@ class _HomeTab extends StatelessWidget {
       const SizedBox(height: 14),
       const _QuickAction(icon: Icons.collections_bookmark_outlined, title: 'Digital binders', subtitle: 'Organise cards your way'),
       const _QuickAction(icon: Icons.center_focus_strong, title: 'Card scanner', subtitle: 'Identification is not connected yet'),
-      const _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Coming soon'),
+      _QuickAction(icon: Icons.favorite_border, title: 'Wishlist', subtitle: 'Save cards, target price and priority', onTap: onWishlist),
       if (isLoading) const LinearProgressIndicator(),
     ]);
   }
@@ -1182,25 +1203,35 @@ class _GameTile extends StatelessWidget {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.title, required this.subtitle});
+  const _QuickAction({required this.icon, required this.title, required this.subtitle, this.onTap});
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 9),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
         decoration: BoxDecoration(color: CollectXColors.anthracite, borderRadius: BorderRadius.circular(15)),
-        child: Row(children: [
-          Icon(icon, color: CollectXColors.cyan, size: 22),
-          const SizedBox(width: 13),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(color: CollectXColors.muted, fontSize: 11)),
-          ])),
-          const Icon(Icons.chevron_right, color: CollectXColors.muted),
-        ]),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(15),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+              child: Row(children: [
+                Icon(icon, color: CollectXColors.cyan, size: 22),
+                const SizedBox(width: 13),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: const TextStyle(color: CollectXColors.muted, fontSize: 11)),
+                ])),
+                const Icon(Icons.chevron_right, color: CollectXColors.muted),
+              ]),
+            ),
+          ),
+        ),
       );
 }
