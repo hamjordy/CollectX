@@ -489,7 +489,8 @@ class _CollectionHomePageState extends State<CollectionHomePage> {
   }
 
   Future<void> _syncCloud({bool showFeedback = true}) async {
-    if (!widget.authEnabled || Supabase.instance.client.auth.currentUser == null) return;
+    if (!widget.authEnabled || _activeCollectionId != 'default' ||
+        Supabase.instance.client.auth.currentUser == null) return;
     try {
       final synced = await CollectionCloudSync(Supabase.instance.client).sync(
         _cards.map((card) => card.toJson()).toList(),
