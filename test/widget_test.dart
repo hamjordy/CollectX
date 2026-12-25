@@ -101,7 +101,8 @@ void main() {
 
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
-    final gameDropdown = find.byType(DropdownButton<String>).first;
+    final dialogDropdowns = find.descendant(of: find.byType(AlertDialog), matching: find.byType(DropdownButton<String>));
+    final gameDropdown = dialogDropdowns.first;
     await tester.ensureVisible(gameDropdown);
     await tester.tap(gameDropdown);
     await tester.pumpAndSettle();
@@ -112,7 +113,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'OP05-119');
     await tester.enterText(find.byType(TextFormField).at(3), '42.50');
     await tester.enterText(find.byType(TextFormField).at(4), 'Secret rare');
-    final priorityDropdown = find.byType(DropdownButton<String>).at(1);
+    final priorityDropdown = dialogDropdowns.at(1);
     await tester.ensureVisible(priorityDropdown);
     await tester.tap(priorityDropdown);
     await tester.pumpAndSettle();
