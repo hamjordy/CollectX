@@ -84,6 +84,7 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
   bool _isLoading = true;
   bool _storageError = false;
   bool _isSyncing = false;
+  bool _syncRequested = false;
   bool _cloudSynced = false;
   String? _cloudError;
   Map<String, String> _deletedIds = {};
@@ -143,20 +144,62 @@ class _CollectXWishlistPageState extends State<CollectXWishlistPage> {
 
   Future<void> _syncCloud() async {
     final client = widget.cloudClient;
-    if (client == null || _isSyncing || _storageError) return;
+    if (client == null || _storageError) return;
+    if (_isSyncing) {
+      _syncRequested = true;
+      return;
+    }
     if (mounted) setState(() { _isSyncing = true; _cloudError = null; });
     try {
-      final synced = await CollectXWishlistCloudSync(client).sync(
-        localItems: _items.map((item) => Map<String, dynamic>.from(item.toJson())).toList(),
-        deletedIds: _deletedIds,
-      );
-      _items = synced.map(CollectXWishlistItem.fromJson).toList();
-      _deletedIds.clear();
+      do {
+        _syncRequested = false;
+        final localSnapshot = List<CollectXWishlistItem>.of(_items);
+        final deletedSnapshot = Map<String, String>.of(_deletedIds);
+        final synced = await CollectXWishlistCloudSync(client).sync(
+          localItems: localSnapshot
+              .map((item) => Map<String, dynamic>.from(item.toJson()))
+              .toList(),
+          deletedIds: deletedSnapshot,
+        );
+
+        final mergedById = <String, CollectXWishlistItem>{
+          for (final item in synced.map(CollectXWishlistItem.fromJson)) item.id: item,
+        };
+        final snapshotById = <String, CollectXWishlistItem>{
+          for (final item in localSnapshot) item.id: item,
+        };
+
+        // Preserve edits made while a network request was in flight, then
+        // run another pass so those edits are not lost or left unsynced.
+        var hasNewLocalChanges = false;
+        for (final current in _items) {
+          final before = snapshotById[current.id];
+          if (before == null || before.updatedAt != current.updatedAt) {
+            mergedById[current.id] = current;
+            hasNewLocalChanges = true;
+          }
+        }
+        for (final entry in _deletedIds.entries) {
+          if (deletedSnapshot[entry.key] != entry.value) {
+            mergedById.remove(entry.key);
+            hasNewLocalChanges = true;
+          }
+        }
+        _items = mergedById.values.toList();
+
+        for (final entry in deletedSnapshot.entries) {
+          if (_deletedIds[entry.key] == entry.value) {
+            _deletedIds.remove(entry.key);
+          }
+        }
+        await _persist();
+        if (hasNewLocalChanges) _syncRequested = true;
+      } while (_syncRequested && mounted);
       _cloudSynced = true;
-      await _persist();
     } catch (error) {
       _cloudError = error.toString();
       _cloudSynced = false;
+      _syncRequested = false;
     } finally {
       if (mounted) setState(() => _isSyncing = false);
     }
