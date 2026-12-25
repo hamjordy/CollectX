@@ -91,6 +91,37 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('multiple named collections can be created and selected', (tester) async {
+    await launchCollectX(tester);
+    await tester.tap(find.text('Collection').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Collection'), findsOneWidget);
+    await tester.tap(find.byTooltip('Create collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'One Piece Vault');
+    await tester.tap(find.text('Create').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('One Piece Vault'), findsOneWidget);
+    expect(find.text('Your vault is waiting'), findsOneWidget);
+
+    final selector = find.byType(DropdownButtonFormField<String>).first;
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My Collection').last);
+    await tester.pumpAndSettle();
+    expect(find.text('My Collection'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const CollectXApp(backendEnabled: false));
+    await tester.pump(const Duration(milliseconds: 3100));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Collection').last);
+    await tester.pumpAndSettle();
+    expect(find.text('One Piece Vault'), findsOneWidget);
+  });
+
   testWidgets('wishlist stores multi-TCG targets and moves a card into collection', (tester) async {
     await launchCollectX(tester);
 
